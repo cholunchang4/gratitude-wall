@@ -432,25 +432,25 @@ body.lx-rm .xf.is-bob, body.lx-rm .xf.is-bob .tail, body.lx-rm .ent .glow { anim
 /* 冬夜小燈（季節免費光效 fx_frost）v2（6.6.3）：雙色冰框（內亮外深，淺色、深色卡都看得到）＋冰藍外光暈＋邊緣內霜＋四角雪花；
    進場微亮 1.2 秒、不循環、不佔動態名額。v1（1px 淡藍框＋4px 霜晶）在星夜等深色卡上和模板自己的銀框同色，幾乎看不出來。 */
 .lx.lx-frost { --lx-c: #8fbdf0; --lx-g: rgba(168,210,255,.6);
-  box-shadow: var(--sh-2), 0 0 0 1.5px #dcedff, 0 0 0 3px rgba(98,150,220,.9), 0 0 14px 3px rgba(168,210,255,.6), inset 0 0 16px rgba(186,222,255,.32) !important; }
-.lx-frost .lx-layer { display: block !important; filter: drop-shadow(0 0 2px rgba(120,175,240,.95)); }   /* 雪花是靜態的一部分：只看靜態、減少動態時也留著（只拿掉進場微亮） */
-.lx-frost .lx-layer i { position: absolute; width: calc(11px * var(--s, 1)); height: calc(11px * var(--s, 1)); min-width: 8px; min-height: 8px; opacity: .95;
+  box-shadow: var(--sh-2), 0 0 0 2px #eef6ff, 0 0 0 4px rgba(98,155,230,.95), 0 0 22px 6px rgba(160,208,255,.85), inset 0 0 22px rgba(196,228,255,.5) !important; }   /* v3（12-02 卓倫：再亮一點） */
+.lx-frost .lx-layer { display: block !important; filter: drop-shadow(0 0 3px rgba(150,200,255,1)) drop-shadow(0 0 6px rgba(120,175,240,.8)); }   /* 雪花是靜態的一部分：只看靜態、減少動態時也留著（只拿掉進場微亮） */
+.lx-frost .lx-layer i { position: absolute; width: calc(15px * var(--s, 1)); height: calc(15px * var(--s, 1)); min-width: 10px; min-height: 10px; opacity: 1;
   background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cg stroke='%235b8fd6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 1v10M1.7 3.5l8.6 5M1.7 8.5l8.6-5'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='.8' stroke-linecap='round'%3E%3Cpath d='M6 1.6v8.8M2.2 3.8l7.6 4.4M2.2 8.2l7.6-4.4'/%3E%3C/g%3E%3Ccircle cx='6' cy='6' r='1.4' fill='%23fff'/%3E%3C/svg%3E"); }
 .lx-frost .lx-layer i:nth-child(1) { left: calc(6px * var(--s, 1)); top: calc(6px * var(--s, 1)); }
-.lx-frost .lx-layer i:nth-child(2) { right: calc(30px * var(--s, 1)); top: calc(6px * var(--s, 1)); width: calc(8px * var(--s, 1)); height: calc(8px * var(--s, 1)); }   /* 右上角留給光效小圖示 */
-.lx-frost .lx-layer i:nth-child(3) { left: calc(5px * var(--s, 1)); bottom: calc(5px * var(--s, 1)); width: calc(8px * var(--s, 1)); height: calc(8px * var(--s, 1)); }   /* 避開作者頭像 */
+.lx-frost .lx-layer i:nth-child(2) { right: calc(30px * var(--s, 1)); top: calc(6px * var(--s, 1)); width: calc(11px * var(--s, 1)); height: calc(11px * var(--s, 1)); }   /* 右上角留給光效小圖示 */
+.lx-frost .lx-layer i:nth-child(3) { left: calc(5px * var(--s, 1)); bottom: calc(5px * var(--s, 1)); width: calc(11px * var(--s, 1)); height: calc(11px * var(--s, 1)); }   /* 避開作者頭像 */
 .lx-frost .lx-layer i:nth-child(4) { right: calc(6px * var(--s, 1)); bottom: calc(6px * var(--s, 1)); }
 .lx-frost .lx-layer::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(225,240,255,.95), inset 0 0 26px rgba(186,222,255,.7); opacity: 0; }
 .lx-frost.lx-enter .lx-layer::after { animation: lxFrost 1.2s ease-out 1 both; }
 .lx-frost.lx-enter .lx-layer i { animation: lxFrostGem 1.2s ease-out 1 both; }
 @keyframes lxFrost { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes lxFrostGem { 0% { transform: scale(.4) rotate(-30deg); opacity: 0; } 45% { transform: scale(1.25) rotate(0); opacity: 1; } 100% { transform: scale(1); opacity: .95; } }
+@keyframes lxFrostGem { 0% { transform: scale(.4) rotate(-30deg); opacity: 0; } 45% { transform: scale(1.25) rotate(0); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .lx-ic.is-cool { background: rgba(240,246,255,.95); box-shadow: 0 0 0 1px rgba(98,150,220,.55); }
 @media (prefers-reduced-motion: reduce) { .lx-frost.lx-enter .lx-layer::after, .lx-frost.lx-enter .lx-layer i { animation: none; } }
 body.lx-rm .lx-frost.lx-enter .lx-layer::after, body.lx-static .lx-frost.lx-enter .lx-layer::after, body.lx-off-anim .lx-frost.lx-enter .lx-layer::after,
 body.lx-rm .lx-frost.lx-enter .lx-layer i, body.lx-static .lx-frost.lx-enter .lx-layer i, body.lx-off-anim .lx-frost.lx-enter .lx-layer i { animation: none; }
 /* 撰寫區、小舖的迷你預覽（.sh-mini，縮小 0.62）：光暈跟著縮，雪花用最小尺寸，和牆上同一套樣子 */
-.sh-mini.lx.lx-frost { box-shadow: 0 6px 14px -8px rgba(80,40,10,.45), 0 0 0 1px #dcedff, 0 0 0 2px rgba(98,150,220,.9), 0 0 8px 2px rgba(168,210,255,.6), inset 0 0 10px rgba(186,222,255,.32) !important; }
+.sh-mini.lx.lx-frost { box-shadow: 0 6px 14px -8px rgba(80,40,10,.45), 0 0 0 1.5px #eef6ff, 0 0 0 3px rgba(98,155,230,.95), 0 0 13px 4px rgba(160,208,255,.85), inset 0 0 14px rgba(196,228,255,.5) !important; }
 .sh-mini.lx-frost .lx-layer i { --s: .62; }
 .lx-li.is-frost { background: #eef5ff; box-shadow: inset 0 0 0 1px rgba(140,180,235,.7); }
 
