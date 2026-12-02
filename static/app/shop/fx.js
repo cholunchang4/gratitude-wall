@@ -1,6 +1,6 @@
 // T102 留言光效：牆面、放大卡、清單的顯示（設計規格第 12 節；商城提案 3.5、3.5.1）。
 // 光效是卡片本身帶的光（messages/{mid}/fx），所有人都看得到；這支只管「怎麼顯示」，不管能不能用（那是規則與 fx-picker.js）。
-// - 靜態光框一直在；第一次出現或輪播換進來播一次進場（lx-enter，≤1.5 秒；冬夜小燈 0.8 秒）。
+// - 靜態光框一直在；第一次出現或輪播換進來播一次進場（lx-enter，≤1.5 秒；冬夜小燈 1.2 秒）。
 // - 上牆頭 N 天（settings/fx.loop，預設 7）而且拿到動態名額才循環（lx-live）。名額：桌機 4／≥2100 寬 6／手機 2（活動期間減 1），
 //   每 20 秒換給下一批，最新的先。等級獎勵、活動模板、冬夜小燈只播進場，不佔名額。至尊／管理員模板完全不顯示光效。
 // - 放大卡：打開時進場，之後循環（不佔名額），關掉就停。清單、我的回憶：不加光框，只在作者旁放小圖示。
@@ -11,7 +11,7 @@ import { fxLayer, fxBadge, fxIcon, esc } from './shop-art.js';
 import { T, fmt } from './shop-text.js';
 
 const ROTATE_MS = 20000;
-const ENTER_MS = { frost: 800, default: 1500 };
+const ENTER_MS = { frost: 1200, default: 1500 };   // 6.6.3 冬夜小燈進場 0.8 → 1.2 秒（和 shop.css lxFrost 同步）
 const FOCUS_ENTER_MS = 2000;
 const CLASSES = ['lx', 'lx-firefly', 'lx-stream', 'lx-snow', 'lx-frost', 'lx-live', 'lx-enter', 'lx-off'];
 
