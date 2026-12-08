@@ -27,7 +27,7 @@ export function createFxPicker(o) {
     if (value && (!cur || cur.disabled)) { value = ''; if (o.onChange) o.onChange(''); }
     const c = ch.opts.find(x => x.g === value);
     btn.classList.toggle('is-on', !!c);
-    btn.innerHTML = (c ? fxIcon(c.style) : ic('once')) + `<span>${esc(c ? (c.free ? fmt(T.picker.chipFree, { name: c.name }) : fmt(T.picker.chip, { name: c.name, n: c.n })) : T.picker.btn)}</span>`;
+    btn.innerHTML = (c ? fxIcon(c.style) : ic('once')) + `<span>${esc(c ? (c.free || c.perk ? fmt(T.picker.chipFree, { name: c.name }) : fmt(T.picker.chip, { name: c.name, n: c.n })) : T.picker.btn)}</span>`;
     btn.setAttribute('aria-label', fmt(T.picker.btnAria, { name: c ? c.name : T.picker.btnNone }));
   }
   function set(g) { value = g || ''; paint(); if (o.onChange) o.onChange(value); }
@@ -41,7 +41,7 @@ export function createFxPicker(o) {
     const opt = (g, sw, b, s, on, dis) => `<li><button class="lxp-opt" role="menuitemradio" type="button" data-g="${esc(g)}" aria-checked="${on}"${dis ? ' aria-disabled="true"' : ''}>`
       + `<span class="sw">${sw}</span><span><b>${esc(b)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span>${on ? ic('check', 'ck') : ''}</button></li>`;
     const items = [opt('', '', T.picker.none, '', !value, false)].concat(ch.opts.map(x => opt(x.g, smallThumb({ ty: 'fx', fx: x.style, c: 1 }, 0.32),
-      x.name, x.free ? T.picker.freeSub : fmt(T.picker.left, { n: x.n }), value === x.g, x.disabled)));
+      x.name, x.perk ? T.picker.perkSub : x.free ? T.picker.freeSub : fmt(T.picker.left, { n: x.n }), value === x.g, x.disabled)));
     menu.innerHTML = `<h4>${esc(T.picker.h)}</h4><ul class="lxp-list">${items.join('')}</ul>`
       + (ch.note ? `<p class="note" role="status">${ic(ch.block === 'week' || ch.block === 'day' ? 'clock' : 'lock')}<span>${esc(ch.note)}</span></p>` : '')
       + `<div class="more"><span>${esc(T.picker.foot)}</span><a href="#" data-lxp="shop">${esc(T.picker.toShop)}</a></div>`;
@@ -90,7 +90,7 @@ export function createFxPicker(o) {
   // 勾匿名：付費光效自動收起來，提示一次
   function onAnon() {
     const ch = choices(), c = ch.opts.find(x => x.g === value);
-    if (value && o.getAnon() && c && !c.free) { value = ''; if (o.toast) o.toast(T.picker.anonDrop); if (o.onChange) o.onChange(''); }
+    if (value && o.getAnon() && c && !c.free) { value = ''; if (o.toast) o.toast(c.perk ? T.picker.perkAnon : T.picker.anonDrop); if (o.onChange) o.onChange(''); }
     paint();
   }
   if (o.anonEl) o.anonEl.addEventListener('change', onAnon);

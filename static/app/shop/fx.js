@@ -13,7 +13,7 @@ import { T, fmt } from './shop-text.js';
 const ROTATE_MS = 20000;
 const ENTER_MS = { frost: 1200, default: 1500 };   // 6.6.3 冬夜小燈進場 0.8 → 1.2 秒（和 shop.css lxFrost 同步）
 const FOCUS_ENTER_MS = 2000;
-const CLASSES = ['lx', 'lx-firefly', 'lx-stream', 'lx-snow', 'lx-frost', 'lx-live', 'lx-enter', 'lx-off'];
+const CLASSES = ['lx', 'lx-firefly', 'lx-stream', 'lx-snow', 'lx-frost', 'lx-crown', 'lx-galaxy', 'lx-live', 'lx-enter', 'lx-off'];   // 6.6.6 crown／galaxy＝得獎人專屬光效
 
 /**
  * o = {
@@ -138,7 +138,7 @@ export function createFx(o) {
     const { style } = fxModeOf(msg || {}, S(), o.nowMs());
     if (!style) return '';
     const name = T.fxNames[style] || '';
-    return `<span class="lx-li${style === 'snow' ? ' is-snow' : style === 'frost' ? ' is-frost' : ''}" role="img" aria-label="${esc(fmt(T.fxListAria, { name }))}">${fxIcon(style)}</span>`;
+    return `<span class="lx-li${style === 'snow' ? ' is-snow' : style === 'frost' ? ' is-frost' : style === 'crown' || style === 'galaxy' ? ` is-${style}` : ''}" role="img" aria-label="${esc(fmt(T.fxListAria, { name }))}">${fxIcon(style)}</span>`;
   }
 
   return {

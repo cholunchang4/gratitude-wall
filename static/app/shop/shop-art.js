@@ -42,6 +42,8 @@ export const DEFS = `<svg id="${DEFS_ID}" width="0" height="0" style="position:a
 <symbol id="lf-stream" viewBox="0 0 12 12"><path d="M1.5 9.5C4 8 6.5 5.5 8.5 2.5" stroke="#e39a10" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="9" cy="2.6" r="2" fill="#f2a20f"/></symbol>
 <symbol id="lf-snow" viewBox="0 0 12 12"><path d="M6 1v10M1.7 3.5l8.6 5M1.7 8.5l8.6-5" stroke="#4f7fc4" stroke-width="1.4" stroke-linecap="round"/></symbol>
 <symbol id="lf-frost" viewBox="0 0 12 12"><rect x="3.4" y="3" width="5.2" height="6.4" rx="2.4" fill="#ffd68a" stroke="#6f8fbf" stroke-width="1"/><path d="M6 1.2V3M4.6 9.6h2.8" stroke="#6f8fbf" stroke-width="1" stroke-linecap="round"/></symbol>
+<symbol id="lf-crown" viewBox="0 0 12 12"><path d="M2 9.2 1.6 4.2l2.5 2L6 2.6l1.9 3.6 2.5-2-.4 5z" fill="#d9a830" stroke="#8a5f0c" stroke-width=".6" stroke-linejoin="round"/><rect x="2" y="9.6" width="8" height="1.4" rx=".5" fill="#b8861c"/></symbol>
+<symbol id="lf-galaxy" viewBox="0 0 12 12"><path d="M6 10.6S1.4 7.8 1.4 4.6A2.4 2.4 0 0 1 6 3.5a2.4 2.4 0 0 1 4.6 1.1C10.6 7.8 6 10.6 6 10.6z" fill="#8fb0e8" stroke="#3b5a9a" stroke-width=".6"/><circle cx="4.6" cy="5" r=".6" fill="#fff"/><circle cx="7.4" cy="6.2" r=".5" fill="#f3dc9a"/></symbol>
 </defs></svg>`;
 /** 確保頁面上有一份共用 defs */
 export function ensureDefs(doc = document) { if (!doc.getElementById(DEFS_ID)) doc.body.insertAdjacentHTML('afterbegin', DEFS); }
@@ -83,14 +85,16 @@ export const pack = () => '<div class="pack" aria-hidden="true"><svg class="box"
   + Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}"></i>`).join('') + '</div>';
 
 // ---------------------------------------------------------------- 縮圖（商品卡、抽屜、後台、確認框）
-const LAYERS = { firefly: 4, stream: 0, snow: 5, frost: 4 };
+const LAYERS = { firefly: 4, stream: 0, snow: 5, frost: 4, crown: 4, galaxy: 4 };   // 6.6.6 crown／galaxy：得獎人專屬光效（yt-perks.css）
 /** 光效的圖層（卡片裡的 .lx-layer） */
 export const fxLayer = (style) => `<span class="lx-layer" aria-hidden="true">${'<i></i>'.repeat(LAYERS[style] ?? 0)}</span>`;
-export const fxBadge = (style) => `<span class="lx-ic${style === 'snow' || style === 'frost' ? ' is-cool' : ''}" role="img" aria-label="${esc((T.fxNames[style] || '') + '光效')}">${fxIcon(style)}</span>`;
+/** 光效小圖示的底色 class：雪光／冬夜小燈 is-cool；6.6.6 得獎人專屬 is-crown／is-galaxy（yt-perks.css） */
+export const fxTone = (style) => (style === 'snow' || style === 'frost' ? ' is-cool' : style === 'crown' || style === 'galaxy' ? ` is-${style}` : '');
+export const fxBadge = (style) => `<span class="lx-ic${fxTone(style)}" role="img" aria-label="${esc((T.fxNames[style] || '') + '光效')}">${fxIcon(style)}</span>`;
 const THEME_CLS = { 'theme-lamp': 't-lamp', 'theme-snowlantern': 't-snowlantern' };
 export function miniCard(themeCls = '', style = '', live = true) {
   const fx = style ? ` lx lx-${style}${live && style !== 'frost' ? ' lx-live' : ''}` : '';
-  return `<div class="sh-mini ${themeCls}${fx}">${style ? fxLayer(style) + `<span class="lx-ic" aria-hidden="true">${fxIcon(style)}</span>` : ''}<div class="to">To: 王小明</div><div class="ln"></div><div class="ln s"></div></div>`;
+  return `<div class="sh-mini ${themeCls}${fx}">${style ? fxLayer(style) + `<span class="lx-ic${fxTone(style)}" aria-hidden="true">${fxIcon(style)}</span>` : ''}<div class="to">To: 王小明</div><div class="ln"></div><div class="ln s"></div></div>`;
 }
 const stamps = (t, cols = ['#c9184a', '#b45309', '#2f6b48']) => `<div class="sh-stamps">${t.map((s, i) => `<span style="border-color:${cols[i % 3]};color:${cols[i % 3]};transform:rotate(${[-8, 4, -3][i % 3]}deg)">${s}</span>`).join('')}</div>`;
 const bgwin = (frost) => `<svg viewBox="0 0 120 80" width="116" aria-hidden="true"><rect x="2" y="2" width="116" height="76" rx="12" fill="${frost ? '#e9f1fb' : '#fff3dc'}"/><rect x="34" y="12" width="52" height="56" rx="6" fill="${frost ? '#cfe0f4' : '#ffe0a3'}" stroke="#a8693a" stroke-width="3"/><path d="M60 12v56M34 40h52" stroke="#a8693a" stroke-width="3"/>${frost ? '<path d="M40 20l6 6M44 18l-2 8M70 50l6 6M74 48l-2 8" stroke="#fff" stroke-width="2"/>' : '<path d="M86 20L118 6v30z" fill="rgba(255,210,120,.5)"/>'}</svg>`;
@@ -156,7 +160,7 @@ export function realCard(o = {}) {
   const me = o.me || {}, rc = o.rc || {};
   const { th = 't-classic', fx = '', fxm = 'frame', s = 1, w = 0, rot = 0, ln = 2, eq = {}, seal = null, gift = false, likes = 3, strip = false, noLike = false, pv = false } = o;
   const fxCls = fx ? ` lx lx-${esc(fx)}${fxm === 'live' ? ' lx-live' : ''}${fxm === 'frame' ? ' pv-frame' : ''}` : '';
-  const layer = fx ? fxLayer(fx) + `<span class="lx-ic${fx === 'snow' || fx === 'frost' ? ' is-cool' : ''}" aria-hidden="true">${fxIcon(fx)}</span>` : '';
+  const layer = fx ? fxLayer(fx) + `<span class="lx-ic${fxTone(fx)}" aria-hidden="true">${fxIcon(fx)}</span>` : '';
   const extra = (eq.tt ? `<span class="eq-tt">${esc(eq.tt)}</span>` : '') + (eq.bd ? `<span class="eq-bd" aria-hidden="true">${BADGE_ART}</span>` : '');
   const foot = `<div class="card-foot"><span class="author${eq.ha ? ` eq-ha eq-ha-${esc(eq.ha)}` : ''}">${avHtml(me)}<span>${esc(me.name)}</span>${extra}</span>${noLike ? '' : `<span class="like">${HEART}${Number(likes) || 0}</span>`}</div>`;
   const st = `--pvs:${Number(s)};${w ? `--w:${Number(w)}px;` : ''}--rot:${Number(rot)}deg;--ln:${Number(ln)}`;

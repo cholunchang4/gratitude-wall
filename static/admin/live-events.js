@@ -15,6 +15,13 @@ import { createFnCaller } from './fn.js';
 
 export const LIVE_EVENTS = [
   {
+    // 6.6.5 年度稱號（長期功能，不是限期活動）：公開、頒發、撤銷。放最前面：派對當下卓倫在手機上一打開分頁就按得到「公開」
+    id: 'titles', name: '年度稱號',
+    visible: () => true,
+    mount: (container, ctx) => import('./titles-admin.js').then(m => m.mountTitlesAdmin({ container, db: ctx.session && ctx.session.db,
+      meId: ctx.session && ctx.session.meId, now: ctx.now, onStats: (text) => ctx.onStats('titles', text) })),
+  },
+  {
     id: 'sky2026', name: '點亮星空',
     visible: (now) => now >= SKY.start && now <= SKY.epilogue_end,           // 開跑～謝幕（12/7）
     mount: (container, ctx) => import('./sky-admin.js').then(m => m.mountSkyAdmin({ container, call: ctx.call, now: ctx.now,

@@ -21,7 +21,8 @@ import { filledFields, normalizeCard } from '../fb/profile-logic.js';
  *   anonCheck, pickerBefore（撰寫區光效按鈕放在這個元素前面，例如 #emojiPicker）, tools（.tools）, mobileBar（.switch-bar）,
  *   getTheme(), setTheme(theme)（撰寫區選好模板）, addSwatch(theme, cls, name, cap) → btn, removeSwatch(btn),
  *   prefs() → ME.prefs, savePref(key, value) → Promise, toast(text), focusComposer(),
- *   meName(), meInitial(), meColor(), recentCard(), msgOf(mid), themeClass(theme), eventOn(), isPaused(), canPopup()
+ *   meName(), meInitial(), meColor(), recentCard(), msgOf(mid), themeClass(theme), eventOn(), isPaused(), canPopup(),
+ *   perkFx() → 我能用的專屬光效選項、perkHeld() → 我持有的專屬（6.6.6，fb/perks-logic.js）
  * }
  */
 export function createShopApp(d) {
@@ -39,7 +40,8 @@ export function createShopApp(d) {
   const quota = () => ({ per_day: (BANK.fx && BANK.fx.per_day) || 1, per_week: (BANK.fx && BANK.fx.per_week) || 4, window_days: (BANK.fx && BANK.fx.window_days) || 7 });
   const themeMap = () => BANK.shop_themes || SHOP_THEMES;
   const fxCtx = () => ({ now: d.nowMs(), inv: api.st.inv, items: api.st.items, fxd: api.st.fxd, fxw: api.st.fxw, exists: d.msgExists || (() => true),
-    settings: api.st.fx, free: free(), quota: quota(), themes: themeMap() });
+    settings: api.st.fx, free: free(), quota: quota(), themes: themeMap(),
+    perks: d.perkFx ? d.perkFx() : [], perkHeld: d.perkHeld ? d.perkHeld() : {} });   // 6.6.6 得獎人專屬光效（選項）與持有年份（發文時填 py）
 
   // 6.6 預覽用的「你」：頭像照片與說明書寫了幾格（pc）。照片優先用撰寫區自己的頭像（T098 已經下載好的）；沒有時每次打開小舖讀一次 avs（約 5KB，沒有頭像時只有幾個位元組）；換頭像、改說明書，下次打開就跟上
   const previewAt = Number(BANK.shop && BANK.shop.previewAt) || Date.parse('2026-11-25T00:00:00+08:00');

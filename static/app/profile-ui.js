@@ -23,6 +23,7 @@ const MENU_SEEN_KEY = 'pc_menu_seen_v1';
  * T113（6.6.1，選填）：nudgeState() → { hasCard, hasAvatar } 或 null（還沒讀到）；onCardSaved(card 或 null) 儲存說明書後通知。
  * writeTo(name, { uid, filled }) 的第二個參數：從資料卡按「寫感謝卡給他」時帶上（filled＝對方說明書寫了幾格），給星光卡用。
  */
+const YT_MENU_ICON = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.4 12.2 2 5.9l3.2 2.5L8 3.9l2.8 4.5L14 5.9l-.4 6.3z" fill="currentColor"/><rect x="2.4" y="12.6" width="11.2" height="1.8" rx=".7" fill="currentColor"/></svg>';   // 6.6.5 選單「我的年度稱號」
 export function createProfileUI(deps) {
   const { profile } = deps;
   const X = deps.ext || {};
@@ -105,6 +106,9 @@ export function createProfileUI(deps) {
       + (card ? `<button type="button" class="text-btn" data-pc="admin-card">${ic('trash')}清除這張資料卡</button>` : '')
       + (photo ? `<button type="button" class="text-btn" data-pc="admin-avatar">${ic('trash')}移除頭像</button>` : '') + '</div>';
   }
+  // 6.6.5 年度稱號：說明書頂端的稱號牌（deps.titles 沒有或出錯就不顯示）
+  function titlePlate(uid, self) { try { return deps.titles ? deps.titles.titlesBlock(uid, self) : ''; } catch (e) { return ''; } }
+  function titleSettings(uid, self) { try { return self && deps.titles ? deps.titles.settings(uid) : ''; } catch (e) { return ''; } }   // 本人：選主稱號、全部隱藏
   function viewerHtml(uid, card, photo, { self, preview }) {
     const name = self ? deps.meName() : deps.nameOf(uid);
     const list = card ? PL.filledFields(card) : [];
@@ -116,18 +120,18 @@ export function createProfileUI(deps) {
         : self ? `<p class="pc-empty-msg">你的使用說明書還是空白的</p><p class="pc-empty-sub">寫一兩句就好，<br>讓同事更快知道怎麼和你合作。<br>每格都可以不填、隨時能改。</p><button class="action-btn primary" type="button" data-pc="edit">${ic('pen')}開始寫</button>`
         : `<p class="pc-empty-msg">${esc(name)} 的<span class="nw">使用說明書</span>還在<span class="nw">醞釀中</span></p><p class="pc-empty-sub">想多認識 ${esc(name)}，先寫一張感謝卡打聲招呼吧。</p><button class="action-btn primary" type="button" data-pc="write">${ic('send')}寫感謝卡給 ${esc(name)}</button>`;
       return { wrap: 'is-empty-wrap', html: `<section class="pc-box is-empty has-scroll" role="dialog" aria-modal="true" aria-labelledby="pcName">${close}`
-        + `<div class="pc-scroll"><div class="pc-empty">${pav(uid, name, 96, photo)}<h2 class="pc-name" id="pcName">${esc(name)}</h2>${art}${body}${x.foot ? `<div class="pc-x-foot">${x.foot}</div>` : ''}${preview ? '' : adminHtml(uid, card, photo)}</div>${x.body || ''}</div></section>` };
+        + `<div class="pc-scroll"><div class="pc-empty">${pav(uid, name, 96, photo)}<h2 class="pc-name" id="pcName">${esc(name)}</h2>${preview ? '' : titlePlate(uid, self) + titleSettings(uid, self)}${art}${body}${x.foot ? `<div class="pc-x-foot">${x.foot}</div>` : ''}${preview ? '' : adminHtml(uid, card, photo)}</div>${x.body || ''}</div></section>` };
     }
     const full = list.length === PL.FIELDS.length, n = list.length;
     const cols = n <= 2 ? n : (n === 4 ? 2 : 3);                         // 4 格排 2×2，避免落單
     const idSize = full && window.innerWidth >= 1024 ? 104 : 96;
     const updated = card.t && !preview ? `<p class="pc-meta">更新於 ${PL.tpeDate(card.t)}</p>` : '';
-    const id = `<div class="pc-id">${pav(uid, name, idSize, photo)}<div class="pc-id-txt"><h2 class="pc-name" id="pcName">${esc(name)}</h2><p class="pc-kicker">我的使用說明書</p><p class="pc-en">My Operating Manual</p>${updated}</div></div>`;
+    const id = `<div class="pc-id">${pav(uid, name, idSize, photo)}<div class="pc-id-txt"><h2 class="pc-name" id="pcName">${esc(name)}</h2>${preview ? '' : titlePlate(uid, self)}<p class="pc-kicker">我的使用說明書</p><p class="pc-en">My Operating Manual</p>${updated}</div></div>`;
     const foot = preview ? `<p class="pc-note">這是同事會看到的樣子（還沒儲存）。沒填的格子不會出現。</p><div class="pc-actions"><button class="action-btn primary" type="button" data-pc="back">${ic('pen')}回去編輯</button></div>`
       : self ? `${x.foot ? `<div class="pc-x-foot">${x.foot}</div>` : ''}<p class="pc-note">這是同事看到的樣子。沒填的格子不會出現。</p><div class="pc-actions"><button class="action-btn primary" type="button" data-pc="edit">${ic('edit')}編輯</button></div>`
       : `<p class="pc-note">想多認識 ${esc(name)}？從一張感謝卡開始吧。</p><div class="pc-actions"><button class="action-btn primary" type="button" data-pc="write">${ic('send')}寫感謝卡給 ${esc(name)}</button></div>${adminHtml(uid, card, photo)}`;
     return { wrap: '', html: `<section class="pc-box has-scroll${!full && cols <= 2 ? ' is-narrow' : ''}" role="dialog" aria-modal="true" aria-labelledby="pcName">${close}`
-      + `<div class="pc-scroll"><div class="pc-body"><div class="pc-grid ${full ? 'is-full' : 'is-flow'}" style="--cols:${cols}">${id}${list.map(f => cellHtml(card, f, preview ? '' : uid, self)).join('')}</div></div>${x.body || ''}`
+      + `<div class="pc-scroll"><div class="pc-body"><div class="pc-grid ${full ? 'is-full' : 'is-flow'}" style="--cols:${cols}">${id}${preview ? '' : titleSettings(uid, self)}${list.map(f => cellHtml(card, f, preview ? '' : uid, self)).join('')}</div></div>${x.body || ''}`
       + `<footer class="pc-foot">${foot}</footer></div></section>` };
   }
 
@@ -149,6 +153,7 @@ export function createProfileUI(deps) {
       entry.data = { card, photo };
       if (X.viewerDecor) X.viewerDecor(entry.el, uid);   // T102 說明書背景、頭像光環
       const c = entry.el.querySelector('[data-pc="close"]'); if (c) c.focus({ preventScroll: true });
+      if (deps.titles) deps.titles.afterPaint(entry.el);   // 6.6.5：換主稱號／隱藏後重畫，焦點回到剛剛按的選項
     };
     entry.repaint = () => entry.data && paint(entry.data.card, entry.data.photo);
     entry.el.addEventListener('click', (e) => onViewerClick(e, entry, uid, name));
@@ -165,6 +170,7 @@ export function createProfileUI(deps) {
     return entry;
   }
   async function onViewerClick(e, entry, uid, name) {
+    if (deps.titles && uid === deps.meId && deps.titles.onClick(e)) return;   // 6.6.5 本人換主稱號、開關
     if (X.onViewerClick && X.onViewerClick(e, uid, name)) return;
     const b = e.target.closest('[data-pc]'); if (!b) return;
     const act = b.dataset.pc;
@@ -488,6 +494,7 @@ export function createProfileUI(deps) {
     menu.innerHTML = `<div class="me-head">${pav(uid, name, 36, photo).replace('role="img"', 'aria-hidden="true"').replace(/ alt="[^"]*"/, ' alt=""')}<div><b title="${esc(name)}">${esc(name)}</b><span>我的帳號</span></div></div>`
       + `<button type="button" role="menuitem" data-pc="me-card">${ic('book')}我的使用說明書${nd && !nd.hasCard ? tag('還沒寫') : ''}</button>`
       + `<button type="button" role="menuitem" data-pc="me-photo">${ic('camera')}${photo || (nd && nd.hasAvatar) ? '更換頭像' : '上傳頭像'}${nd && !nd.hasAvatar ? tag('還沒放') : ''}</button>`
+      + (deps.titles && deps.titles.hasMine() ? `<button type="button" role="menuitem" data-pc="me-titles">${YT_MENU_ICON}我的年度稱號</button>` : '')   // 6.6.5：選主稱號、全部隱藏（在說明書裡設定）
       + (X.menuExtra ? '<div data-pc-ext></div>' : '')   // T102：別人的光效（只看靜態）
       + `<hr><button type="button" role="menuitem" class="is-quiet" data-pc="me-logout">${ic('logout')}登出</button>`;
     document.body.appendChild(menu);
@@ -514,6 +521,7 @@ export function createProfileUI(deps) {
       closeMenu(false);
       if (act === 'me-card') { const st = deps.nudgeState ? deps.nudgeState() : null; if (st && !st.hasCard) openEditor(btn); else openViewer(uid, btn); }   // T113：還空著就直接開編輯（少一步）
       else if (act === 'me-photo') pickAvatar({ editor: false });
+      else if (act === 'me-titles') openViewer(uid, btn);
       else if (act === 'me-logout') deps.logout();
     });
   }
@@ -561,5 +569,7 @@ export function createProfileUI(deps) {
     openViewer(uid, el);
   }, true);
 
-  return { openViewer, openEditor, openMenu, closeMenu, closeAll, paintMyAvatar, pickAvatar, isOpen: () => stack.length > 0 || !!menu };
+  // 6.6.5：稱號資料變了（公開、換主稱號、關閉）→ 開著的說明書重畫
+  function repaintViewers() { for (const s of stack) if (s.kind === 'viewer' && s.repaint) s.repaint(); }
+  return { openViewer, openEditor, openMenu, closeMenu, closeAll, paintMyAvatar, pickAvatar, repaintViewers, isOpen: () => stack.length > 0 || !!menu };
 }

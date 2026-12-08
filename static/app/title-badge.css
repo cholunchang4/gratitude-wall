@@ -1,0 +1,135 @@
+/* =====================================================================
+   感謝牆：稱號徽章（Title Badge）  title-badge.css
+   美術總監 2　2026-12-03 第 2 版（卓倫 12-03 定案：稱號＝卡片左上角那枚徽章；全部永久、都標年份；一次顯示 1 個主稱號）
+   用法：在 app.css、sky.css、k1000.css、thanks-board.css、profile-card.css 之後載入。
+         只新增 class，不覆寫既有規則。卡片上的稱號沿用正式站 .badge（位置、高度、凸出上緣、z-index、
+         牆面排版「有 .badge 就多留 10px」的邏輯全部照舊），本檔只加 .badge.title 的外觀。
+   外框語言「籤」：圓角 6px（不是膠囊）＋左側 SVG 小圖示＋「2026」細數字＋細分隔線＋4 字稱號。
+             單色暖金、靜態。第二階（感謝之王、星河之心）多一圈金色漸層細框、底色深一階。
+             → 和至尊（膠囊、彩虹稜鏡、流動、外光暈、皇冠）、人氣王（膠囊、平塗）、隱藏等級（彩色光暈）分得開。
+   ===================================================================== */
+
+/* ---------- 0. Token（徽章一半在卡外、一半在卡上，所以用不透明底，深淺卡共用同一款） ---------- */
+.badge.title, .yt, .yt-plate {
+  --yt-bg: linear-gradient(180deg, #fffaf0 0%, #ffedc6 100%);
+  --yt-line: rgba(160,104,12,.55);
+  --yt-ink: #553503;     /* 稱號：#ffedc6 上 9.6:1 */
+  --yt-year: #74520f;    /* 年份：#ffedc6 上 6.2:1 */
+  --yt-sep: rgba(116,82,15,.38);
+  --yt-ico: #a86d0c;     /* 圖示主色 */
+  --yt-hl: #f2b632;      /* 圖示亮點（燈芯、星） */
+}
+/* 第二階：感謝之王、星河之心 */
+.badge.title.tier2, .yt.yt-tier2, .yt-plate.yt-tier2 {
+  --yt-bg: linear-gradient(180deg, #fff3cf 0%, #ffd982 100%);
+  --yt-ink: #432a00;     /* #ffd982 上 9.9:1 */
+  --yt-year: #63430a;    /* #ffd982 上 6.6:1 */
+  --yt-ico: #8f5a06;
+  --yt-hl: #fff7dc;
+}
+
+/* ---------- 1. 卡片左上角：.badge.title（尺寸、位置跟 .badge 一樣：top -10px、left 12px、高 20px） ---------- */
+.badge.title {
+  gap: 3px; padding: 0 8px 0 5px; border-radius: 6px;
+  background: var(--yt-bg); color: var(--yt-ink);
+  box-shadow: 0 0 0 1px var(--yt-line), 0 2px 6px rgba(64,24,32,.18), inset 0 1px 0 rgba(255,255,255,.7);
+  font-weight: 700; letter-spacing: .5px; overflow: hidden;
+}
+.badge.title.tier2 {
+  box-shadow: 0 2px 6px rgba(64,24,32,.2), 0 1px 3px rgba(168,112,16,.35), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.badge.title.tier2::before {           /* 金色漸層細框（遮罩畫在內側；::after 留給首次亮一下） */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: linear-gradient(115deg, #9a650a 0%, #d9a133 36%, #fff3c8 50%, #d9a133 64%, #8c5b06 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+.badge.title .yt-ico { width: 13px; height: 13px; }
+
+/* ---------- 2. 共用零件（徽章、清單／感謝榜小籤、說明書稱號牌都用） ---------- */
+.yt-ico { flex: none; width: 13px; height: 13px; color: var(--yt-ico); }
+.yt-ico .hl { fill: var(--yt-hl); }
+.yt-y { flex: none; font-size: .88em; font-weight: 600; letter-spacing: .2px; color: var(--yt-year); font-variant-numeric: tabular-nums; }
+.yt-y::after { content: ''; display: inline-block; width: 1px; height: .95em; margin-left: 4px; background: var(--yt-sep); vertical-align: -.12em; }
+.yt-t { flex: none; }
+.badge.title span, .yt span { white-space: nowrap !important; overflow: visible !important; max-width: none !important; text-overflow: clip; }
+
+/* ---------- 3. 小籤 .yt：清單列（作者名後）、感謝榜（名字後）、說明書的「其他稱號」 ---------- */
+.yt {
+  position: relative; display: inline-flex; align-items: center; gap: 3px; flex: none; max-width: 100%;
+  height: 18px; padding: 0 6px 0 4px; border-radius: 5px; background: var(--yt-bg);
+  box-shadow: 0 0 0 1px var(--yt-line), inset 0 1px 0 rgba(255,255,255,.6);
+  font: 700 10.5px/1 var(--font, sans-serif); letter-spacing: .5px; color: var(--yt-ink);
+  white-space: nowrap; overflow: hidden; vertical-align: middle;
+}
+.yt.yt-tier2 { box-shadow: 0 0 0 1px rgba(160,104,12,.7), 0 1px 3px rgba(168,112,16,.3), inset 0 1px 0 rgba(255,255,255,.7); }
+.yt.yt-icon { gap: 0; width: 18px; padding: 0; justify-content: center; }
+.yt.yt-icon .yt-y, .yt.yt-icon .yt-t { display: none; }
+.list-row .lr-head .yt { margin-left: 6px; vertical-align: -3px; }
+.yt-namecell { display: inline-flex; align-items: center; gap: 6px; min-width: 0; justify-self: start; max-width: 100%; }
+.yt-namecell > :first-child { flex: 0 1 auto; width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 4. 使用說明書：主稱號牌＋其他稱號 ---------- */
+.yt-titles { display: flex; flex-direction: column; align-items: inherit; gap: 8px; margin: 2px 0; }
+.yt-plate {
+  position: relative; display: inline-flex; align-items: center; gap: 10px; overflow: hidden;
+  padding: 6px 16px 6px 8px; border-radius: 8px; background: var(--yt-bg); color: var(--yt-ink); text-align: left;
+  box-shadow: 0 0 0 1px var(--yt-line), 0 6px 16px -10px rgba(168,112,16,.6), inset 0 1px 0 rgba(255,255,255,.7);
+}
+.yt-plate.yt-tier2::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(115deg, #9a650a 0%, #d9a133 36%, #fff3c8 50%, #d9a133 64%, #8c5b06 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+.yt-plate .yt-ico { width: 30px; height: 30px; padding: 5px; border-radius: 7px; background: rgba(255,255,255,.72); box-shadow: inset 0 0 0 1px var(--yt-line); }
+.yt-plate .yp-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.yt-plate .yp-k { font: 700 11px/1.3 var(--font, sans-serif); letter-spacing: 2px; color: var(--yt-year); }
+.yt-plate .yp-t { font: 800 17px/1.25 var(--font, sans-serif); letter-spacing: 2px; color: var(--yt-ink); white-space: nowrap; }
+.yt-plate .yp-en { font: 600 10.5px/1.3 var(--font, sans-serif); letter-spacing: 1px; color: var(--yt-year); }
+.yt-others { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: inherit; }
+.yt-others .yo-k { font: 700 11px var(--font, sans-serif); letter-spacing: 1px; color: var(--pc-muted, #615f6b); margin-right: 2px; }
+/* 本人全部隱藏時，本人看到的樣子（同事完全看不到） */
+.yt-titles.is-off .yt-plate, .yt-titles.is-off .yt { filter: grayscale(.9); opacity: .5; }
+.yt-titles .yp-off { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font: 700 11px/1.6 var(--font, sans-serif); letter-spacing: .5px; color: #4b4458; background: #ebe8f0; vertical-align: 1px; }
+
+/* 本人設定：選主稱號＋全部隱藏 */
+.yt-set-wrap { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 24px; }   /* 本人設定放在身分列下方、整列寬（.pc-grid 的子元素） */
+.yt-set { width: min(420px, 100%); margin: 0; padding: 12px 14px 8px; border-radius: 12px; background: #fff; border: 1.5px solid var(--pc-cell-line, #f1dfe3); text-align: left; }
+.yt-set legend, .yt-set .ys-h { padding: 0; font: 800 13px var(--font, sans-serif); letter-spacing: 1px; color: var(--brand-ink, #9f1239); }
+.yt-set .ys-sub { margin: 2px 0 6px; font: 500 12px/1.5 var(--font, sans-serif); color: var(--pc-muted, #615f6b); }
+.yt-opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; margin: 0 -6px; border-radius: 8px; cursor: pointer; }
+.yt-opt:hover { background: #fff7e8; }
+.yt-opt input { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border-radius: 50%; border: 2px solid #b9a37a; background: #fff; cursor: pointer; }
+.yt-opt input:checked { border-color: #a86d0c; background: radial-gradient(circle, #a86d0c 0 4px, #fff 4.5px); }
+.yt-opt input:focus-visible { outline: 2px solid #9f1239; outline-offset: 2px; }
+.yt-opt .yo-state { margin-left: auto; font: 700 12px var(--font, sans-serif); color: #6b6170; }   /* 白底 5.6:1 */
+.yt-opt input:checked ~ .yo-state { color: #8f5a06; }
+.yt-set.is-off .yt-opt { opacity: .45; pointer-events: none; }
+.yt-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; padding-top: 4px; border-top: 1px solid #f1e6e8; font: 600 13px var(--font, sans-serif); color: #3b3742; cursor: pointer; }
+.yt-switch input { appearance: none; -webkit-appearance: none; flex: none; width: 40px; height: 22px; margin: 0; border-radius: 999px; background: #d6d3dc; position: relative; cursor: pointer; transition: background .2s; }
+.yt-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
+.yt-switch input:checked { background: #5b5470; }   /* 開＝全部隱藏 */
+.yt-switch input:checked::after { transform: translateX(18px); }
+.yt-switch input:focus-visible { outline: 2px solid #9f1239; outline-offset: 2px; }
+.yt-switch small { display: block; font: 500 11.5px/1.4 var(--font, sans-serif); color: var(--pc-muted, #615f6b); }
+.yt-saved { min-height: 18px; margin: 4px 0 0; font: 700 12px var(--font, sans-serif); color: #2f6b48; }
+
+/* ---------- 5. 第一次看到：輕輕亮一下（一次就停；之後完全靜態） ---------- */
+.badge.title.yt-new::after, .yt-plate.yt-new::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.9) 48%, rgba(255,240,190,.6) 54%, transparent 70%);
+  transform: translateX(-120%); animation: ytSheen 1.1s cubic-bezier(.2,.7,.2,1) .35s 1 both;
+}
+.badge.title.yt-new .yt-ico, .yt-plate.yt-new .yt-ico { animation: ytLit .9s ease-out .35s 1 both; }
+@keyframes ytSheen { to { transform: translateX(120%); } }
+@keyframes ytLit { 0% { filter: none; } 40% { filter: brightness(1.35) drop-shadow(0 0 3px rgba(255,214,110,.9)); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .badge.title.yt-new::after, .yt-plate.yt-new::after { display: none; }
+  .badge.title.yt-new .yt-ico, .yt-plate.yt-new .yt-ico { animation: none; }
+}
+
+/* ---------- 6.6.5 程式設計補：說明書空白狀態（.pc-empty 是置中直排）也放得下稱號與本人設定 ---------- */
+.pc-empty .yt-titles { align-items: center; }
+.pc-empty .yt-others { justify-content: center; }
+.pc-empty .yt-set-wrap { justify-content: center; margin: 4px 0 8px; }

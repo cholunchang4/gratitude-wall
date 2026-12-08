@@ -273,6 +273,7 @@ const ACTION_LABEL = {
   'admin.hw.settle': '結算萬聖獎勵', 'admin.profile.clear': '清除資料卡', 'admin.avatar.clear': '移除頭像', 'admin.bank.view': '查帳', 'admin.bank.grant': '發放／扣除光點', 'admin.bank.revoke': '撤銷光點', 'admin.bank.reprocess': '補帳', 'admin.bank.pause': '暫停／恢復小舖或入帳', 'admin.bank.stars_recount': '重算點亮星空', 'admin.bank.pool_rebuild': '重建天燈池',
   'admin.yp26.fill': '手心的光補卡', 'admin.yp26.unfill': '手心的光取消補卡', 'admin.yp26.recount': '校正手心的光總數',
   'admin.shop.item': '修改商品', 'admin.shop.onoff': '商品上下架', 'admin.shop.give': '補發商品', 'admin.shop.refund': '退回光點', 'admin.shop.stats': '查看本月經濟', 'admin.fx.settings': '修改光效設定',
+  'admin.yt.add': '頒發年度稱號', 'admin.yt.revoke': '撤銷年度稱號', 'admin.yt.publish': '公開年度稱號', 'admin.yt.unpublish': '取消公開年度稱號',   // 6.6.5
   'message.create': '發文', 'message.edit': '編輯留言', 'message.delete': '刪除自己的留言',
 };
 const TARGET_LABEL = { message: '留言', contacts: '通訊錄', user: '同事', settings: '設定', export: '匯出', admins: '管理員', event: '活動', photo: '照片' };

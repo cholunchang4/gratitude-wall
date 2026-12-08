@@ -365,6 +365,9 @@ export function fxChoices(ctx) {
     opts.push({ g, style, name: names[g] || T.fxNames[style] || g, n: st.count, free: false });
   }
   opts.sort((a, b) => (a.free === b.free ? 0 : a.free ? 1 : -1));
+  // 6.6.6 得獎人專屬光效（ctx.perks＝fb/perks-logic.js fxOptions）：排最前面；不受每天 1／7 天 4 限制、不扣次數；匿名不能用、管理員模板不能加
+  const perkOpts = (ctx.perks || []).filter(p => p && p.g && !s.off[p.g]).map(p => ({ g: p.g, style: p.style || fxStyleOf(p.g), name: p.name || T.fxNames[p.style] || p.g, n: 0, free: false, perk: true }));
+  opts.unshift(...perkOpts);
   let block = '', nextAt = 0;
   if (ADMIN_THEMES.has(ctx.theme)) block = 'theme';
   else {
@@ -378,7 +381,7 @@ export function fxChoices(ctx) {
       nextAt = ts.length ? Math.min(...ts) + q.window_days * DAY + MARGIN : now + DAY;
     }
   }
-  for (const o of opts) o.disabled = !!block || (ctx.anon && !o.free);
+  for (const o of opts) o.disabled = o.perk ? (block === 'theme' || !!ctx.anon) : (!!block || (ctx.anon && !o.free));
   const note = block === 'day' ? T.picker.day : block === 'week' ? fmt(T.picker.week, { date: fmtShort(nextAt) }) : block === 'theme' ? T.picker.theme : ctx.anon ? T.picker.anon : '';
   return { opts, block, nextAt, note };
 }
@@ -392,6 +395,7 @@ export function fxCreatePaths(ctx) {
   const ch = fxChoices(ctx);
   const o = ch.opts.find(x => x.g === g);
   if (!o || o.disabled) return null;
+  if (o.perk) return { msgFx: g, mine: {}, updates: {}, perk: true };   // 6.6.6 專屬光效：不佔格子、不扣次數（卡片的 py 由 shop-writes.js 填）
   const q = ctx.quota || { per_day: 1, per_week: 4, window_days: 7 }, now = ctx.now, today = tpeDay(now), exists = ctx.exists || (() => true);
   const di = freeFxSlot(ctx.fxd, q.per_day, (x) => !(Number(x.d) >= today) || !exists(x.m));
   const wi = freeFxSlot(ctx.fxw, q.per_week, (x) => Number(x.t) < now - q.window_days * DAY - MARGIN || !exists(x.m));

@@ -1,0 +1,271 @@
+/* 6.6.6 正式樣式：本檔＝美術總監正式稿 派對頒獎/得獎禮/設計/yt-perk.css 原樣（12-08），最後面「E. 恭喜小卡」是程式設計補的（正式稿沒有這段）。
+   改模板／光效樣子：改設計資料夾的 yt-perk.src.css → tools/build_css.py → 再整份複製到這裡（保留最後面的 E 段）。 */
+/* ==========================================================================
+   得獎人專屬模板＋專屬光效（美術總監，2026-12-08，設計原型；名稱為暫名）
+   A. 王者模板  theme-yt-king       → 卡片 class t-yt-king、清單 lt-yt-king
+      「送出光的人」：象牙珍珠白＋金箔雙框，細金光束由右上冠冕向外放射（白晝）
+   B. 星河模板  theme-yt-collector  → 卡片 class t-yt-collector、清單 lt-yt-collector
+      「匯聚光的人」：深海藍＋銀藍星河帶，從左下一路流進右上的心（星夜）
+   C. 王者光效  fx_yt_king      → .lx-crown   光由卡片中心向外放射
+   D. 星河光效  fx_yt_collector → .lx-galaxy  光由四周向中心匯流成心
+   一對：同一個錨點（右上紋章）、方向相反（放射 vs 匯流）、日 vs 夜。
+
+   原則：
+   - 模板本身完全靜態（不佔「同時在動」名額、不讓牆面變吵）；會動的只有光效，照現有名額輪替。
+   - 文字層（z2）永遠在底紋（.fx z0）與光效（.lx-layer z1）上面；底紋只放低透明度金線／星點，對比實測見設計說明。
+   - 動畫只動 transform、opacity。減少動態、只看靜態、後台全站靜態：只剩靜態光框（沿用 shop.css 的 body.lx-* 規則）。
+   - 併入方式：整份當獨立 css 檔，載入在 shop.css、title-badge.css 後面。只新增 class，不覆寫既有規則。
+   - 底紋與紋章是自己畫的 SVG（tools/gen_art.py 產生，改圖請改那支再跑 tools/build_css.py），不用外部圖檔。
+   ========================================================================== */
+
+/* ---------- 0. Token ---------- */
+:root {
+  /* 王者 */
+  --yk-paper-a: #fffbf2;  --yk-paper-b: #f8efd9;      /* 象牙珍珠白（比千光 #ffdc8f 淡很多、偏白） */
+  --yk-ink: #33260c;      /* 內文 */
+  --yk-accent: #8c1d3a;   /* 收件人：石榴紅 */
+  --yk-muted: #5f4a22;    /* 作者、日期 */
+  --yk-foil: linear-gradient(135deg, #f7e6a6 0%, #c99a2e 22%, #8a6412 46%, #f3d98a 64%, #b8861c 82%, #fbedb8 100%);
+  --yk-line: rgba(176,128,26,.55);                     /* 內框細線 */
+  /* 星河 */
+  --yc-deep-a: #1b2c5e;   --yc-deep-b: #0c1531;       /* 深海藍（比星夜 #3a3080 冷、偏藍，不帶紫） */
+  --yc-ink: #f2f6ff;      /* 內文 */
+  --yc-accent: #cfe4ff;   /* 收件人：冰銀藍 */
+  --yc-muted: #b9c8e8;    /* 作者、日期 */
+  --yc-frame: linear-gradient(140deg, #f4f8ff 0%, #9fb8e6 26%, #e8cf88 50%, #9fb8e6 74%, #eef4ff 100%);
+  --yc-line: rgba(232,207,136,.55);                    /* 內框細金線 */
+}
+/* 底紋與紋章（tools/gen_art.py 產生，自己畫的 SVG） */
+:root {
+  --yt-art-king-rays: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160' preserveAspectRatio='xMaxYMin slice'%3E%3Cdefs%3E%3CradialGradient id='m' cx='221' cy='18' r='250' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.07' stop-color='%23fff' stop-opacity='1'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cmask id='k'%3E%3Crect width='100%25' height='100%25' fill='url(%23m)'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23k)'%3E%3Cpath d='M221 18L257.3 315.8L247.4 316.8zM221 18L232.7 317.8L227 317.9zM221 18L212.3 317.9L202.3 317.4zM221 18L187.7 316.1L182 315.5zM221 18L167.5 313.2L157.7 311.2zM221 18L143.4 307.8L137.9 306.3zM221 18L123.8 301.8L114.5 298.5zM221 18L100.9 292.9L95.6 290.5zM221 18L82.4 284.1L73.7 279.3zM221 18L61.1 271.8L56.2 268.7zM221 18L44.1 260.3L36.2 254.3zM221 18L24.8 245L20.5 241.2zM221 18L9.8 231.1L2.9 224zM221 18L-7 213L-10.7 208.6zM221 18L-19.7 197L-25.5 189zM221 18L-33.6 176.7L-36.6 171.8zM221 18L-43.8 159L-48.3 150.1zM221 18L-54.5 136.8L-56.7 131.4zM221 18L-61.9 117.7L-65.1 108.3zM221 18L-69.2 94.1L-70.6 88.6zM221 18L-73.7 74.2L-75.4 64.4zM221 18L-77.3 49.8L-77.9 44.1zM221 18L-78.8 29.4L-79 19.5zM221 18L-78.7 4.8L-78.4 -1zM221 18L-77.1 -15.6L-75.8 -25.5zM221 18L-73.3 -40L-72.2 -45.6z' fill='%23c99a2e' fill-opacity='.15'/%3E%3Cpath d='M227.7 81.6A64 64 0 0 1 159.5 0.4M232.7 129.4A112 112 0 0 1 113.3 -12.9M238.4 183.1A166 166 0 0 1 61.4 -27.8' fill='none' stroke='%23b8861c' stroke-opacity='.22' stroke-width='.6' stroke-dasharray='1.2 2.4'/%3E%3C/g%3E%3C/svg%3E");
+  --yt-art-king-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff4c8'/%3E%3Cstop offset='.5' stop-color='%23e6b844'/%3E%3Cstop offset='1' stop-color='%239a6d12'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%239a6d12'/%3E%3Cstop offset='.5' stop-color='%23ffe9a6'/%3E%3Cstop offset='1' stop-color='%239a6d12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke='%23d9a830' stroke-opacity='.55' stroke-width='.8' stroke-linecap='round'%3E%3Cpath d='M15 12L0 12' /%3E%3Cpath d='M15 12L2 4.5' /%3E%3Cpath d='M15 12L7.5 -1' /%3E%3Cpath d='M15 12L15 -3' /%3E%3Cpath d='M15 12L22.5 -1' /%3E%3Cpath d='M15 12L28 4.5' /%3E%3Cpath d='M15 12L30 12' /%3E%3C/g%3E%3Cpath d='M5.6 20.4 5 11l4.8 3.8L15 7.6l5.2 7.2L25 11l-.6 9.4z' fill='url(%23g)' stroke='%238a5f0c' stroke-width='.7' stroke-linejoin='round'/%3E%3Ccircle cx='5' cy='9.7' r='1.6' fill='%23ffe9a6' stroke='%238a5f0c' stroke-width='.6'/%3E%3Ccircle cx='25' cy='9.7' r='1.6' fill='%23ffe9a6' stroke='%238a5f0c' stroke-width='.6'/%3E%3Ccircle cx='15' cy='5.8' r='1.9' fill='%23fffbe8' stroke='%238a5f0c' stroke-width='.6'/%3E%3Crect x='5.4' y='20.8' width='19.2' height='3' rx='1.1' fill='url(%23b)' stroke='%238a5f0c' stroke-width='.6'/%3E%3Cpath d='M15 13.2l2 2.5-2 2.5-2-2.5z' fill='%238c1d3a' stroke='%23fff4c8' stroke-width='.5'/%3E%3C/svg%3E");
+  --yt-art-collector-galaxy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160' preserveAspectRatio='xMaxYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='150' x2='219' y2='22'%3E%3Cstop offset='0' stop-color='%237fa6e8' stop-opacity='0'/%3E%3Cstop offset='.45' stop-color='%239cbcf2' stop-opacity='.12'/%3E%3Cstop offset='.85' stop-color='%23d7e7ff' stop-opacity='.24'/%3E%3Cstop offset='1' stop-color='%23f2f7ff' stop-opacity='.4'/%3E%3C/linearGradient%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='3.2'/%3E%3C/filter%3E%3Cfilter id='c' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-2.5 188.2L5 185.7L12.6 183L20 180.2L27.4 177.4L34.7 174.4L41.8 171.4L48.9 168.3L55.9 165.1L62.7 161.8L69.5 158.4L76.1 154.9L82.7 151.4L89.1 147.7L95.5 144L101.7 140.3L107.8 136.4L113.8 132.5L119.7 128.5L125.5 124.4L131.1 120.3L136.7 116.1L142.1 111.9L147.4 107.5L152.6 103.2L157.7 98.7L162.7 94.2L167.5 89.7L172.2 85.1L176.8 80.5L181.3 75.8L185.6 71L189.8 66.3L193.9 61.4L197.9 56.6L201.8 51.7L205.5 46.8L209.1 41.8L212.6 36.8L216 31.9L219.3 26.9L214.7 23.1L210.5 27.2L206.2 31.2L201.8 35.1L197.3 38.9L192.6 42.6L187.9 46.2L183 49.7L178.1 53.2L173.1 56.5L168 59.8L162.8 62.9L157.5 66L152.2 69L146.8 71.9L141.3 74.7L135.7 77.4L130 80.1L124.3 82.6L118.5 85.1L112.6 87.4L106.7 89.7L100.7 91.9L94.6 94L88.5 96L82.3 98L76 99.8L69.7 101.5L63.3 103.2L56.9 104.7L50.4 106.2L43.8 107.6L37.2 108.9L30.6 110.1L23.9 111.2L17.1 112.2L10.3 113.1L3.4 113.9L-3.5 114.6L-10.4 115.2L-17.5 115.8z' fill='url(%23g)' filter='url(%23b)'/%3E%3Cpath d='M-10 152L-2.7 150.5L4.6 148.8L11.7 147.1L18.8 145.2L25.9 143.3L32.8 141.3L39.7 139.2L46.5 137L53.3 134.7L59.9 132.3L66.5 129.8L73 127.3L79.4 124.6L85.7 121.9L92 119.1L98.1 116.2L104.2 113.3L110.2 110.2L116.1 107.1L121.9 103.9L127.6 100.6L133.2 97.2L138.7 93.8L144.2 90.3L149.5 86.7L154.7 83.1L159.8 79.3L164.9 75.6L169.8 71.7L174.6 67.8L179.4 63.8L184 59.7L188.5 55.6L192.9 51.4L197.2 47.2L201.4 42.8L205.5 38.5L209.4 34L213.3 29.5L217 25' fill='none' stroke='%23eaf2ff' stroke-opacity='.16' stroke-width='2' filter='url(%23c)'/%3E%3Ccircle cx='161.1' cy='82.9' r='0.55' fill='%23ffffff' fill-opacity='0.30'/%3E%3Ccircle cx='177.4' cy='68.3' r='0.41' fill='%23ffffff' fill-opacity='0.24'/%3E%3Ccircle cx='211.3' cy='30.5' r='0.61' fill='%23f3dc9a' fill-opacity='0.73'/%3E%3Ccircle cx='117.5' cy='106.5' r='0.84' fill='%23f3dc9a' fill-opacity='0.42'/%3E%3Ccircle cx='118.9' cy='111.2' r='0.94' fill='%23ffffff' fill-opacity='0.22'/%3E%3Ccircle cx='154.8' cy='73' r='0.59' fill='%23cfe2ff' fill-opacity='0.40'/%3E%3Ccircle cx='101.2' cy='107.7' r='0.69' fill='%23ffffff' fill-opacity='0.42'/%3E%3Ccircle cx='201.3' cy='47.5' r='0.54' fill='%23f3dc9a' fill-opacity='0.71'/%3E%3Ccircle cx='145.7' cy='110' r='0.71' fill='%23ffffff' fill-opacity='0.42'/%3E%3Ccircle cx='147.1' cy='89.3' r='0.72' fill='%23ffffff' fill-opacity='0.32'/%3E%3Ccircle cx='215.3' cy='24.9' r='0.64' fill='%23ffffff' fill-opacity='0.34'/%3E%3Ccircle cx='187.2' cy='52.4' r='0.74' fill='%23ffffff' fill-opacity='0.77'/%3E%3Ccircle cx='190.3' cy='48.8' r='0.31' fill='%23cfe2ff' fill-opacity='0.69'/%3E%3Ccircle cx='192.5' cy='43.6' r='0.81' fill='%23cfe2ff' fill-opacity='0.50'/%3E%3Ccircle cx='104.8' cy='109.7' r='0.68' fill='%23ffffff' fill-opacity='0.45'/%3E%3Ccircle cx='153.7' cy='88.4' r='0.85' fill='%23cfe2ff' fill-opacity='0.40'/%3E%3Ccircle cx='186.8' cy='56.4' r='0.30' fill='%23ffffff' fill-opacity='0.47'/%3E%3Ccircle cx='179.9' cy='61.4' r='0.68' fill='%23f3dc9a' fill-opacity='0.43'/%3E%3Ccircle cx='86.6' cy='135.9' r='0.72' fill='%23cfe2ff' fill-opacity='0.33'/%3E%3Ccircle cx='38.9' cy='130.5' r='0.96' fill='%23f3dc9a' fill-opacity='0.21'/%3E%3Ccircle cx='165' cy='74.9' r='0.33' fill='%23cfe2ff' fill-opacity='0.44'/%3E%3Ccircle cx='213.5' cy='29.7' r='0.58' fill='%23f3dc9a' fill-opacity='0.42'/%3E%3Ccircle cx='200.3' cy='43.9' r='0.33' fill='%23cfe2ff' fill-opacity='0.71'/%3E%3Ccircle cx='172' cy='62.6' r='0.70' fill='%23ffffff' fill-opacity='0.33'/%3E%3Ccircle cx='24.8' cy='128' r='1.10' fill='%23cfe2ff' fill-opacity='0.37'/%3E%3Ccircle cx='206.8' cy='35.4' r='0.70' fill='%23ffffff' fill-opacity='0.48'/%3E%3Ccircle cx='177.5' cy='55.2' r='0.69' fill='%23f3dc9a' fill-opacity='0.40'/%3E%3Ccircle cx='208.9' cy='34.2' r='0.65' fill='%23ffffff' fill-opacity='0.60'/%3E%3Ccircle cx='177.1' cy='61.7' r='0.33' fill='%23cfe2ff' fill-opacity='0.35'/%3E%3Ccircle cx='208.1' cy='32.5' r='0.52' fill='%23cfe2ff' fill-opacity='0.49'/%3E%3Ccircle cx='122.4' cy='100.7' r='0.63' fill='%23cfe2ff' fill-opacity='0.40'/%3E%3Ccircle cx='59.6' cy='129.3' r='1.00' fill='%23cfe2ff' fill-opacity='0.45'/%3E%3Ccircle cx='25' cy='136.4' r='1.09' fill='%23cfe2ff' fill-opacity='0.29'/%3E%3Ccircle cx='60.1' cy='128.8' r='0.75' fill='%23cfe2ff' fill-opacity='0.36'/%3E%3Ccircle cx='87.1' cy='119.3' r='0.78' fill='%23ffffff' fill-opacity='0.47'/%3E%3Ccircle cx='115.7' cy='110.2' r='0.82' fill='%23cfe2ff' fill-opacity='0.37'/%3E%3Ccircle cx='154.4' cy='87.1' r='0.39' fill='%23cfe2ff' fill-opacity='0.41'/%3E%3Ccircle cx='203.5' cy='38.9' r='0.35' fill='%23ffffff' fill-opacity='0.41'/%3E%3Ccircle cx='162.9' cy='83' r='0.85' fill='%23ffffff' fill-opacity='0.27'/%3E%3Ccircle cx='164.1' cy='80.7' r='0.65' fill='%23cfe2ff' fill-opacity='0.24'/%3E%3Ccircle cx='214.8' cy='24.5' r='0.69' fill='%23cfe2ff' fill-opacity='0.32'/%3E%3Ccircle cx='189.4' cy='50' r='0.65' fill='%23cfe2ff' fill-opacity='0.32'/%3E%3Ccircle cx='162.2' cy='73.5' r='0.90' fill='%23cfe2ff' fill-opacity='0.23'/%3E%3Ccircle cx='213.2' cy='30.7' r='0.42' fill='%23f3dc9a' fill-opacity='0.79'/%3E%3Ccircle cx='163' cy='75.4' r='0.32' fill='%23f3dc9a' fill-opacity='0.19'/%3E%3Ccircle cx='213.9' cy='26.2' r='0.67' fill='%23ffffff' fill-opacity='0.49'/%3E%3Ccircle cx='90.4' cy='125.8' r='0.35' fill='%23f3dc9a' fill-opacity='0.31'/%3E%3Ccircle cx='139.4' cy='95' r='0.40' fill='%23cfe2ff' fill-opacity='0.45'/%3E%3Ccircle cx='139.2' cy='105.4' r='0.56' fill='%23cfe2ff' fill-opacity='0.35'/%3E%3Ccircle cx='129' cy='115.8' r='0.34' fill='%23ffffff' fill-opacity='0.30'/%3E%3Ccircle cx='215.5' cy='27.3' r='0.42' fill='%23ffffff' fill-opacity='0.68'/%3E%3Ccircle cx='128.8' cy='92.6' r='0.60' fill='%23f3dc9a' fill-opacity='0.43'/%3E%3Ccircle cx='79.3' cy='112.4' r='0.40' fill='%23ffffff' fill-opacity='0.21'/%3E%3Ccircle cx='185.5' cy='57' r='0.64' fill='%23ffffff' fill-opacity='0.47'/%3E%3Ccircle cx='68.3' cy='131.6' r='0.53' fill='%23cfe2ff' fill-opacity='0.37'/%3E%3Ccircle cx='162.6' cy='79.9' r='0.90' fill='%23cfe2ff' fill-opacity='0.41'/%3E%3Ccircle cx='96.9' cy='122.3' r='0.79' fill='%23ffffff' fill-opacity='0.42'/%3E%3Ccircle cx='161.8' cy='79.6' r='0.72' fill='%23cfe2ff' fill-opacity='0.47'/%3E%3Ccircle cx='215' cy='27' r='0.73' fill='%23cfe2ff' fill-opacity='0.31'/%3E%3Ccircle cx='185.1' cy='54.3' r='0.70' fill='%23cfe2ff' fill-opacity='0.27'/%3E%3Ccircle cx='208.1' cy='38.7' r='0.59' fill='%23ffffff' fill-opacity='0.60'/%3E%3Ccircle cx='215.6' cy='28.3' r='0.65' fill='%23ffffff' fill-opacity='0.67'/%3E%3Ccircle cx='158.8' cy='71.4' r='0.69' fill='%23cfe2ff' fill-opacity='0.21'/%3E%3Ccircle cx='114.4' cy='104.6' r='0.92' fill='%23ffffff' fill-opacity='0.32'/%3E%3Ccircle cx='155.4' cy='86.4' r='0.37' fill='%23ffffff' fill-opacity='0.30'/%3E%3Ccircle cx='174.7' cy='59.6' r='0.71' fill='%23cfe2ff' fill-opacity='0.38'/%3E%3Ccircle cx='102.1' cy='98.7' r='0.79' fill='%23f3dc9a' fill-opacity='0.26'/%3E%3Ccircle cx='198.6' cy='45' r='0.80' fill='%23f3dc9a' fill-opacity='0.62'/%3E%3Ccircle cx='186.9' cy='62' r='0.62' fill='%23ffffff' fill-opacity='0.39'/%3E%3Ccircle cx='131.9' cy='99.5' r='0.35' fill='%23ffffff' fill-opacity='0.35'/%3E%3Ccircle cx='97.8' cy='105.2' r='0.67' fill='%23dfe9ff' fill-opacity='0.54'/%3E%3Ccircle cx='57.4' cy='30.3' r='0.58' fill='%23dfe9ff' fill-opacity='0.34'/%3E%3Ccircle cx='94.8' cy='52.4' r='0.69' fill='%23dfe9ff' fill-opacity='0.25'/%3E%3Ccircle cx='215.8' cy='30.2' r='0.68' fill='%23dfe9ff' fill-opacity='0.55'/%3E%3Ccircle cx='59.7' cy='123' r='0.48' fill='%23dfe9ff' fill-opacity='0.49'/%3E%3Ccircle cx='80.9' cy='71.6' r='0.36' fill='%23dfe9ff' fill-opacity='0.26'/%3E%3Ccircle cx='140.1' cy='29.1' r='0.33' fill='%23dfe9ff' fill-opacity='0.43'/%3E%3Ccircle cx='195.9' cy='105.6' r='0.40' fill='%23dfe9ff' fill-opacity='0.38'/%3E%3Ccircle cx='100.8' cy='53.8' r='0.52' fill='%23dfe9ff' fill-opacity='0.46'/%3E%3Ccircle cx='83.3' cy='45.2' r='0.48' fill='%23dfe9ff' fill-opacity='0.59'/%3E%3Ccircle cx='134.6' cy='122.9' r='0.50' fill='%23dfe9ff' fill-opacity='0.56'/%3E%3Ccircle cx='32' cy='66.8' r='0.60' fill='%23dfe9ff' fill-opacity='0.25'/%3E%3Ccircle cx='84' cy='19.2' r='0.49' fill='%23dfe9ff' fill-opacity='0.28'/%3E%3Ccircle cx='14.1' cy='106.9' r='0.65' fill='%23dfe9ff' fill-opacity='0.49'/%3E%3Ccircle cx='11.6' cy='34.7' r='0.30' fill='%23dfe9ff' fill-opacity='0.49'/%3E%3Ccircle cx='138.5' cy='7.2' r='0.49' fill='%23dfe9ff' fill-opacity='0.39'/%3E%3C/svg%3E");
+  --yt-art-collector-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f8ff'/%3E%3Cstop offset='.55' stop-color='%23a9c4f0'/%3E%3Cstop offset='1' stop-color='%235d7fc2'/%3E%3C/linearGradient%3E%3CradialGradient id='o' cx='15' cy='13' r='14' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23cfe2ff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cfe2ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='15' cy='13' r='13' fill='url(%23o)'/%3E%3Cpath d='M15 23.4S5.2 17.6 5.2 10.6A5 5 0 0 1 15 8.4a5 5 0 0 1 9.8 2.2c0 7-9.8 12.8-9.8 12.8z' fill='url(%23h)' stroke='%23e9cf86' stroke-width='.9' stroke-linejoin='round'/%3E%3Cpath d='M8 16.2C11 15 14.5 12.4 21.6 9.2' fill='none' stroke='%23ffffff' stroke-opacity='.85' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='10.2' cy='11.6' r='.8' fill='%23fff'/%3E%3Ccircle cx='13.6' cy='14.6' r='.6' fill='%23fff'/%3E%3Ccircle cx='18.4' cy='12.6' r='.7' fill='%23fff'/%3E%3Ccircle cx='20.2' cy='15.6' r='.55' fill='%23f3dc9a'/%3E%3Ccircle cx='16' cy='18.2' r='.5' fill='%23fff'/%3E%3C/svg%3E");
+  --yt-art-galaxy-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cdefs%3E%3CradialGradient id='r' cx='.5' cy='.45' r='.6'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='.95'/%3E%3Cstop offset='.55' stop-color='%23bcd6ff' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%237fa6e8' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M20 33S3 23.5 3 12.6A8.4 8.4 0 0 1 20 8.8a8.4 8.4 0 0 1 17 3.8C37 23.5 20 33 20 33z' fill='url(%23r)'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   A. 王者模板 .t-yt-king
+   圖層：卡片本體 2px 金箔外框（border-box 漸層）
+        .fx（內縮 3px）本身畫 1px 金色內框線；::before 右上冠冕紋章；::after 放射金線＋同心細弧（遮罩淡出）
+   ========================================================================== */
+.t-yt-king {
+  --c-ink: var(--yk-ink); --c-accent: var(--yk-accent); --c-muted: var(--yk-muted);
+  --c-like-bg: rgba(140,29,58,.08); --c-like-ink: #6e1730;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(255,255,255,.9) 0%, transparent 62%) padding-box,
+    linear-gradient(172deg, var(--yk-paper-a) 0%, var(--yk-paper-b) 100%) padding-box,
+    var(--yk-foil) border-box;
+  box-shadow: 0 1px 2px rgba(90,60,10,.10), 0 14px 28px -12px rgba(120,84,10,.42);
+}
+/* 內框細線：畫在 .fx 圖層本身（內縮 3px、跟著圓角），底紋與紋章都在這一圈裡面 */
+.t-yt-king .fx, .t-yt-collector .fx { inset: calc(3px * var(--s)); border-radius: calc(var(--r-lg) - 2px - 3px * var(--s)); }
+.t-yt-king .fx { box-shadow: inset 0 0 0 1px var(--yk-line); }
+.t-yt-collector .fx { box-shadow: inset 0 0 0 1px var(--yc-line); }
+.t-yt-king .card-to { padding-right: calc(34px * var(--s)); }   /* 右上角留給冠冕 */
+.t-yt-king .fx::before {
+  right: calc(4px * var(--s)); top: calc(3px * var(--s));
+  width: calc(26px * var(--s)); height: calc(22px * var(--s));
+  background: no-repeat center / contain var(--yt-art-king-crest);
+  filter: drop-shadow(0 1px 1px rgba(120,80,10,.25));
+}
+.t-yt-king .fx::after { inset: 0; background: no-repeat right top / cover var(--yt-art-king-rays); }
+.t-yt-king .author .av { box-shadow: 0 0 0 1.5px #fffbf2, 0 0 0 2.5px rgba(184,134,28,.7); }   /* 頭像一圈細金環 */
+.t-yt-king .like { box-shadow: inset 0 0 0 1px rgba(140,29,58,.16); }
+.t-yt-king .like.on { background: #8c1d3a; color: #fff; }
+.t-yt-king.focused, .lm-focus .t-yt-king.focused { box-shadow: 0 0 0 1px rgba(255,236,180,.7), 0 30px 80px -10px rgba(90,60,10,.6); }
+@media (hover: hover) and (min-width: 769px) {
+  .t-yt-king:hover { box-shadow: 0 4px 8px rgba(90,60,10,.12), 0 28px 48px -14px rgba(120,84,10,.5); }
+}
+
+/* ==========================================================================
+   B. 星河模板 .t-yt-collector
+   圖層：卡片本體 2px 銀藍外框（中段帶一點金）
+        .fx（內縮 3px）本身畫 1px 細金內框；::before 右上「心」紋章；::after 星河帶（左下寬淡 → 右上窄亮、星密）
+   ========================================================================== */
+.t-yt-collector {
+  --c-ink: var(--yc-ink); --c-accent: var(--yc-accent); --c-muted: var(--yc-muted);
+  --c-like-bg: rgba(207,228,255,.13); --c-like-ink: #eef4ff;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgba(120,170,255,.20) 0%, transparent 60%) padding-box,
+    radial-gradient(90% 80% at 0% 100%, rgba(10,18,44,.6) 0%, transparent 70%) padding-box,
+    linear-gradient(162deg, var(--yc-deep-a) 0%, #132150 48%, var(--yc-deep-b) 100%) padding-box,
+    var(--yc-frame) border-box;
+  box-shadow: 0 0 0 1px rgba(12,21,49,.35), 0 14px 30px -12px rgba(8,14,40,.62);
+}
+.t-yt-collector .card-to { padding-right: calc(34px * var(--s)); }
+.t-yt-collector .fx::before {
+  right: calc(4px * var(--s)); top: calc(2px * var(--s));
+  width: calc(27px * var(--s)); height: calc(24px * var(--s));
+  background: no-repeat center / contain var(--yt-art-collector-crest);
+  filter: drop-shadow(0 0 3px rgba(190,215,255,.55));
+}
+.t-yt-collector .fx::after { inset: 0; background: no-repeat right top / cover var(--yt-art-collector-galaxy); }
+.t-yt-collector :is(.card-text, .card-to, .author > span) { text-shadow: 0 0 1px rgba(6,10,30,.9), 0 1px 3px rgba(6,10,30,.75); }   /* 星點、星河帶最亮處的保險：字邊一圈深色暈 */
+.t-yt-collector .author .av { box-shadow: 0 0 0 1.5px #132150, 0 0 0 2.5px rgba(232,207,136,.75); }
+.t-yt-collector .like { box-shadow: inset 0 0 0 1px rgba(207,228,255,.28); }
+.t-yt-collector .like.on { background: #e8cf88; color: #1b1a10; }
+.t-yt-collector.focused, .lm-focus .t-yt-collector.focused { box-shadow: 0 0 0 1px rgba(207,228,255,.5), 0 30px 80px -10px rgba(6,10,30,.8); }
+@media (hover: hover) and (min-width: 769px) {
+  .t-yt-collector:hover { box-shadow: 0 4px 8px rgba(8,14,40,.2), 0 28px 48px -14px rgba(8,14,40,.7); }
+}
+
+/* 撰寫區、樣式選單的樣本：紋章移到右側置中；26px 小樣本只要底色 */
+.swatch.card.t-yt-king .fx, .swatch.card.t-yt-collector .fx { inset: 3px; border-radius: 9px; }
+.swatch.card.t-yt-king .fx::before, .swatch.card.t-yt-collector .fx::before { top: 50%; margin-top: -11px; right: 6px; }
+.style-btn .sw.card.t-yt-king .fx, .style-btn .sw.card.t-yt-collector .fx { display: none; }
+.yt-swatch-cap b { color: #2b2b33; }
+.yt-swatch-cap .yt-only { display: block; white-space: nowrap; color: #7a4f00; font-weight: 700; font-size: 12px; }   /* 白底 6.9:1 */
+
+/* 清單：色條＋時間軸節點 */
+.list-row.lt-yt-king { --bar: linear-gradient(#fff4c8 0%, #e6b844 45%, #9a6d12 100%);
+  background: linear-gradient(90deg, rgba(247,230,166,.28), rgba(255,255,255,0) 45%) padding-box, #fffdf8; border-color: rgba(201,154,46,.35); }
+.list-row.lt-yt-king::after { background: radial-gradient(circle at 40% 40%, #fffbe8, #e6b844 55%, #9a6d12); box-shadow: 0 0 0 3px #fdf0eb, 0 0 0 4px rgba(201,154,46,.6); }
+.list-row.lt-yt-collector { --bar: linear-gradient(#f4f8ff 0%, #9fb8e6 45%, #1b2c5e 100%);
+  background: linear-gradient(90deg, rgba(159,184,230,.22), rgba(255,255,255,0) 45%) padding-box, #fbfcff; border-color: rgba(120,150,210,.35); }
+.list-row.lt-yt-collector::after { background: radial-gradient(circle at 40% 40%, #ffffff, #a9c4f0 50%, #1b2c5e); box-shadow: 0 0 0 3px #fdf0eb, 0 0 0 4px rgba(232,207,136,.7); }
+body.hw .list-row.lt-yt-king, body.hw .list-row.lt-yt-collector { background: rgba(255,255,255,.06); }
+
+/* ==========================================================================
+   C／D. 專屬光效（掛法同 shop.css 第 10 節：.message-card.lx.lx-crown／.lx-galaxy，裡面 .lx-layer 放 4 個 <i>）
+   做法：每個 <i> 是滿版圖層，上面用 radial-gradient 畫 4 顆光點；整層用 transform: scale 以卡片中心縮放——
+        王者 scale 小→大＝光點從中心往外飛；星河 scale 大→小（加一點旋轉）＝光點從四周捲進中心。只動 transform／opacity。
+   靜態（只看靜態、減少動態、後台全站靜態、沒拿到動態名額）：只有三線光框＋右上小圖示，一樣認得出是哪一款。
+   ========================================================================== */
+.lx.lx-crown  { --lx-c: rgba(201,150,40,.95);  --lx-g: rgba(255,206,92,.55);
+  box-shadow: var(--sh-2), 0 0 0 1.5px var(--lx-c), 0 0 0 3px rgba(255,248,226,.9), 0 0 0 4px rgba(226,178,64,.75), 0 0 10px 3px var(--lx-g) !important; }
+.lx.lx-galaxy { --lx-c: rgba(150,184,240,.95); --lx-g: rgba(170,205,255,.55);
+  box-shadow: var(--sh-2), 0 0 0 1.5px var(--lx-c), 0 0 0 3px rgba(14,22,52,.85), 0 0 0 4px rgba(232,207,136,.8), 0 0 10px 3px var(--lx-g) !important; }
+.lx-ic.is-crown  { background: rgba(255,250,236,.95); box-shadow: 0 0 0 1px rgba(184,134,28,.6); }
+.lx-ic.is-galaxy { background: rgba(240,246,255,.95); box-shadow: 0 0 0 1px rgba(98,130,200,.6); }
+.lx-li.is-crown  { background: #fff7e0; box-shadow: inset 0 0 0 1px rgba(184,134,28,.6); }
+.lx-li.is-galaxy { background: #eef4ff; box-shadow: inset 0 0 0 1px rgba(98,130,200,.6); }
+.t-yt-king.lx .lx-ic, .t-yt-collector.lx .lx-ic { right: calc(38px * var(--s, 1)); }   /* 右上角是紋章 */
+.t-yt-king.lx .card-to, .t-yt-collector.lx .card-to { padding-right: calc(60px * var(--s, 1)); }   /* 紋章＋光效小圖示都在右上，收件人讓開 */
+
+.lx-crown .lx-layer i, .lx-galaxy .lx-layer i { position: absolute; inset: 0; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.lx-crown .lx-layer::before, .lx-crown .lx-layer::after, .lx-galaxy .lx-layer::before, .lx-galaxy .lx-layer::after {
+  content: ''; position: absolute; left: 50%; top: 50%; pointer-events: none; opacity: 0; }
+
+/* ---- C. 王者光效：中心一團暖光＋一圈細金光芒綻開，金粉分 4 批往四周放射 ---- */
+.lx-crown .lx-layer i {
+  --d: max(1.4px, calc(1.9px * var(--s, 1))); --h: max(4px, calc(5.4px * var(--s, 1)));
+  --dot: #fffaf0 0 var(--d), rgba(236,170,30,.95) calc(var(--d) * 1.5), rgba(236,170,30,.35) calc(var(--h) * .7), transparent var(--h);
+  background: radial-gradient(circle at var(--a), var(--dot)), radial-gradient(circle at var(--b), var(--dot)),
+              radial-gradient(circle at var(--c), var(--dot)), radial-gradient(circle at var(--e), var(--dot));
+}
+.lx-crown .lx-layer i:nth-child(1) { --a: 8% 18%;  --b: 88% 30%; --c: 50% 2%;   --e: 70% 88%; }
+.lx-crown .lx-layer i:nth-child(2) { --a: 2% 62%;  --b: 96% 74%; --c: 30% 98%;  --e: 40% 6%; }
+.lx-crown .lx-layer i:nth-child(3) { --a: 24% 4%;  --b: 76% 96%; --c: 98% 8%;   --e: 0% 34%; }
+.lx-crown .lx-layer i:nth-child(4) { --a: 6% 92%;  --b: 64% 0%;  --c: 100% 52%; --e: 18% 50%; }
+.lx-crown .lx-layer::before {          /* 光芒：細放射線，內外都淡掉 */
+  width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%; border-radius: 50%;
+  background: repeating-conic-gradient(from 4deg, rgba(240,180,50,0) 0deg 8.5deg, rgba(240,180,50,.65) 8.5deg 11deg, rgba(240,180,50,0) 11deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 6%, #000 16%, rgba(0,0,0,.5) 34%, transparent 50%);
+          mask-image: radial-gradient(circle, transparent 6%, #000 16%, rgba(0,0,0,.5) 34%, transparent 50%);
+}
+.lx-crown .lx-layer::after {           /* 中心一團暖光，和光芒同時綻開 */
+  width: 60%; aspect-ratio: 1; margin: -30% 0 0 -30%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,236,170,.75) 0%, rgba(255,206,92,.35) 35%, transparent 70%);
+}
+.lx-crown.lx-enter .lx-layer::before { animation: ykBurstOnce 1.5s var(--ease-out, ease-out) 1 both; }
+.lx-crown.lx-enter .lx-layer::after  { animation: ykGlowOnce 1.5s ease-out 1 both; }
+.lx-crown.lx-enter .lx-layer i { animation: ykOutOnce 1.5s var(--ease-out, ease-out) 1 both; }
+.lx-crown.lx-enter .lx-layer i:nth-child(2) { animation-delay: .08s; } .lx-crown.lx-enter .lx-layer i:nth-child(3) { animation-delay: .16s; } .lx-crown.lx-enter .lx-layer i:nth-child(4) { animation-delay: .24s; }
+/* 循環：每 9 秒一次，前 2 秒放射、後 7 秒休息（和流光「走一圈休息」同節奏） */
+.lx-crown.lx-live .lx-layer::before { animation: ykBurst 9s ease-out infinite; }
+.lx-crown.lx-live .lx-layer::after  { animation: ykGlow 9s ease-out infinite; }
+.lx-crown.lx-live .lx-layer i { animation: ykOut 9s cubic-bezier(.2,.7,.3,1) infinite; }
+.lx-crown.lx-live .lx-layer i:nth-child(2) { animation-delay: .12s; } .lx-crown.lx-live .lx-layer i:nth-child(3) { animation-delay: .24s; } .lx-crown.lx-live .lx-layer i:nth-child(4) { animation-delay: .36s; }
+@keyframes ykBurstOnce { 0% { opacity: 0; transform: scale(.25) rotate(-6deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25) rotate(4deg); } }
+@keyframes ykGlowOnce  { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ykOutOnce   { 0% { opacity: 0; transform: scale(.12); } 18% { opacity: 1; } 75% { opacity: .9; } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes ykBurst { 0% { opacity: 0; transform: scale(.25) rotate(-6deg); } 6% { opacity: .85; } 20%, 100% { opacity: 0; transform: scale(1.2) rotate(3deg); } }
+@keyframes ykGlow  { 0% { opacity: 0; transform: scale(.3); } 4% { opacity: .9; transform: scale(1); } 16%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ykOut   { 0% { opacity: 0; transform: scale(.12); } 4% { opacity: 1; } 17% { opacity: .85; } 23%, 100% { opacity: 0; transform: scale(1.12); } }
+
+/* ---- D. 星河光效：一圈光環由外往內收、星點從四周捲進中心，最後在中心亮起一顆柔光心 ---- */
+.lx-galaxy .lx-layer i {
+  --d: max(1.3px, calc(1.8px * var(--s, 1))); --h: max(4px, calc(5.2px * var(--s, 1)));
+  --dot: #ffffff 0 var(--d), rgba(110,160,240,.95) calc(var(--d) * 1.5), rgba(110,160,240,.35) calc(var(--h) * .7), transparent var(--h);
+  --dotg: #fff3c8 0 var(--d), rgba(214,170,60,.9) calc(var(--d) * 1.5), transparent var(--h);
+  background: radial-gradient(circle at var(--a), var(--dot)), radial-gradient(circle at var(--b), var(--dot)),
+              radial-gradient(circle at var(--c), var(--dotg)), radial-gradient(circle at var(--e), var(--dot));
+}
+.lx-galaxy .lx-layer i:nth-child(1) { --a: 2% 12%;   --b: 94% 86%;  --c: 60% 0%;   --e: 30% 96%; }
+.lx-galaxy .lx-layer i:nth-child(2) { --a: 98% 20%;  --b: 10% 96%;  --c: 0% 48%;   --e: 66% 100%; }
+.lx-galaxy .lx-layer i:nth-child(3) { --a: 40% 100%; --b: 100% 58%; --c: 22% 2%;   --e: 84% 4%; }
+.lx-galaxy .lx-layer i:nth-child(4) { --a: 76% 2%;   --b: 4% 70%;   --c: 86% 100%; --e: 100% 36%; }
+.lx-galaxy .lx-layer::before {         /* 一圈銀藍光環由外往內收（和王者的光芒綻開相反） */
+  width: 120%; aspect-ratio: 1; margin: -60% 0 0 -60%; border-radius: 50%;
+  background: radial-gradient(circle, transparent 52%, rgba(170,205,255,.6) 62%, rgba(232,207,136,.4) 66%, transparent 72%);
+}
+.lx-galaxy .lx-layer::after {          /* 匯流的終點：中心一顆柔光心 */
+  width: calc(54px * var(--s, 1)); height: calc(48px * var(--s, 1)); margin: calc(-24px * var(--s, 1)) 0 0 calc(-27px * var(--s, 1));
+  background: no-repeat center / contain var(--yt-art-galaxy-heart);
+}
+.lx-galaxy.lx-enter .lx-layer::before { animation: ycRingOnce 1.5s cubic-bezier(.5,0,.6,1) 1 both; }
+.lx-galaxy.lx-enter .lx-layer::after  { animation: ycHeartOnce 1.5s ease-out 1 both; }
+.lx-galaxy.lx-enter .lx-layer i { animation: ycInOnce 1.5s cubic-bezier(.5,0,.6,1) 1 both; }
+.lx-galaxy.lx-enter .lx-layer i:nth-child(2) { animation-delay: .06s; } .lx-galaxy.lx-enter .lx-layer i:nth-child(3) { animation-delay: .12s; } .lx-galaxy.lx-enter .lx-layer i:nth-child(4) { animation-delay: .18s; }
+/* 循環：每 10 秒一次，前 2.8 秒匯流＋心亮一下，後面休息 */
+.lx-galaxy.lx-live .lx-layer::before { animation: ycRing 10s cubic-bezier(.5,0,.6,1) infinite; }
+.lx-galaxy.lx-live .lx-layer::after  { animation: ycHeart 10s ease-out infinite; }
+.lx-galaxy.lx-live .lx-layer i { animation: ycIn 10s cubic-bezier(.5,0,.6,1) infinite; }
+.lx-galaxy.lx-live .lx-layer i:nth-child(2) { animation-delay: .1s; } .lx-galaxy.lx-live .lx-layer i:nth-child(3) { animation-delay: .2s; } .lx-galaxy.lx-live .lx-layer i:nth-child(4) { animation-delay: .3s; }
+@keyframes ycRingOnce  { 0% { opacity: 0; transform: scale(1.1); } 20% { opacity: 1; } 75% { opacity: .5; } 100% { opacity: 0; transform: scale(.15); } }
+@keyframes ycInOnce    { 0% { opacity: 0; transform: scale(1.05) rotate(0); } 15% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: scale(.06) rotate(38deg); } }
+@keyframes ycHeartOnce { 0%, 55% { opacity: 0; transform: scale(.4); } 78% { opacity: .9; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes ycRing  { 0% { opacity: 0; transform: scale(1.1); } 4% { opacity: .9; } 15% { opacity: .4; } 21%, 100% { opacity: 0; transform: scale(.15); } }
+@keyframes ycIn    { 0% { opacity: 0; transform: scale(1.05) rotate(0); } 3% { opacity: 1; } 15% { opacity: .9; } 21%, 100% { opacity: 0; transform: scale(.06) rotate(38deg); } }
+@keyframes ycHeart { 0%, 15% { opacity: 0; transform: scale(.4); } 20% { opacity: .85; transform: scale(1.05); } 28%, 100% { opacity: 0; transform: scale(1); } }
+
+/* 放大卡：心大一點；光點粒徑沿用 --s，自動跟著放大 */
+.message-card.focused.lx-galaxy .lx-layer::after { width: calc(70px * var(--s, 1)); height: calc(62px * var(--s, 1)); margin: calc(-31px * var(--s, 1)) 0 0 calc(-35px * var(--s, 1)); }
+
+/* 得獎模板配上任何光效時：模板的內框細線在 .fx 上，不受光效框影響；兩款專屬光效的框貼在卡片外面 */
+/* 靜態：shop.css 已在 body.lx-rm／lx-static／lx-off-anim 與 prefers-reduced-motion 時把 .lx .lx-layer 整層 display:none，這裡再保險一次 */
+@media (prefers-reduced-motion: reduce) { .lx-crown .lx-layer, .lx-galaxy .lx-layer { display: none; } }
+body.lx-rm :is(.lx-crown, .lx-galaxy) .lx-layer, body.lx-static :is(.lx-crown, .lx-galaxy) .lx-layer, body.lx-off-anim :is(.lx-crown, .lx-galaxy) .lx-layer { display: none; }
+
+/* 光效選擇的小樣本（.lxp-opt .sw、.sh-mini、說明書預覽 .pv-frame）：停在「放射到一半」「匯流到一半」的一格 */
+:is(.pv-frame, .sh-mini).lx-crown .lx-layer i { animation: none !important; opacity: .95; transform: scale(.7); }
+:is(.pv-frame, .sh-mini).lx-galaxy .lx-layer i { animation: none !important; opacity: .95; transform: scale(.6) rotate(18deg); }
+:is(.pv-frame, .sh-mini).lx-galaxy .lx-layer::after { animation: none !important; opacity: .7; transform: none; }
+.sh-mini.lx.lx-crown  { box-shadow: 0 6px 14px -8px rgba(80,40,10,.45), 0 0 0 1.5px rgba(201,150,40,.95), 0 0 0 3px rgba(255,248,226,.9), 0 0 8px 2px rgba(255,206,92,.55) !important; }
+.sh-mini.lx.lx-galaxy { box-shadow: 0 6px 14px -8px rgba(20,30,70,.45), 0 0 0 1.5px rgba(150,184,240,.95), 0 0 0 3px rgba(14,22,52,.85), 0 0 8px 2px rgba(170,205,255,.55) !important; }
+
+/* 分頁在背景、拖曳時（body.is-paused）一律暫停；放大卡照常（同 shop.css 第 472 行） */
+body.is-paused :is(.lx-crown, .lx-galaxy) .lx-layer *, body.is-paused :is(.lx-crown, .lx-galaxy) .lx-layer::before, body.is-paused :is(.lx-crown, .lx-galaxy) .lx-layer::after { animation-play-state: paused; }
+body.is-paused .message-card.focused:is(.lx-crown, .lx-galaxy) .lx-layer *, body.is-paused .message-card.focused:is(.lx-crown, .lx-galaxy) .lx-layer::before, body.is-paused .message-card.focused:is(.lx-crown, .lx-galaxy) .lx-layer::after { animation-play-state: running !important; }
+
+/* ==========================================================================
+   E. 恭喜小卡（程式設計補：美術正式稿沒有這段；yt-perks.js 產生 .ytg-ov > .ytg-card.is-king／.is-collector）
+   用正式稿的色票：王者＝象牙底＋金箔框＋石榴紅按鈕；星河＝深海藍底＋銀藍框＋金色按鈕
+   ========================================================================== */
+.ytg-ov { position: fixed; inset: 0; z-index: 99000; display: grid; place-items: center; padding: 16px; background: rgba(20,16,30,.5); }
+.ytg-card { width: min(420px, 100%); color: var(--yk-ink); border-radius: 18px; padding: 22px 22px 18px; position: relative;
+  border: 2px solid transparent;
+  background: linear-gradient(172deg, var(--yk-paper-a) 0%, var(--yk-paper-b) 100%) padding-box, var(--yk-foil) border-box;
+  box-shadow: 0 24px 60px -12px rgba(40,24,0,.5); }
+.ytg-card::before { content: ''; position: absolute; right: 14px; top: 12px; width: 30px; height: 26px; pointer-events: none;
+  background: no-repeat center / contain var(--yt-art-king-crest); filter: drop-shadow(0 1px 1px rgba(120,80,10,.25)); }
+.ytg-card.is-collector { color: var(--yc-ink);
+  background: linear-gradient(162deg, var(--yc-deep-a) 0%, #132150 48%, var(--yc-deep-b) 100%) padding-box, var(--yc-frame) border-box;
+  box-shadow: 0 24px 60px -12px rgba(6,10,30,.7); }
+.ytg-card.is-collector::before { background-image: var(--yt-art-collector-crest); filter: drop-shadow(0 0 3px rgba(190,215,255,.55)); }
+.ytg-card h2 { margin: 0 0 8px; padding-right: 64px; font-size: 20px; line-height: 1.35; }
+.ytg-card p { margin: 0 0 6px; font-size: 15px; line-height: 1.6; }
+/* 專屬名稱（金冠、金芒、銀心、銀潮）：不可斷字，用該款收件人色強調（美術總監 12-09；對比 王者 7.8:1、星河 11.9:1） */
+.ytg-nm { white-space: nowrap; font-weight: 700; color: var(--yk-accent); }
+.ytg-card.is-collector .ytg-nm { color: var(--yc-accent); }
+.ytg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ytg-acts button { flex: 1 1 140px; min-height: 44px; border-radius: 12px; font: 700 15px var(--font, sans-serif); cursor: pointer; border: 1.5px solid #c99a2e; background: #fff; color: var(--yk-muted); }
+.ytg-acts button.ytg-go { background: var(--yk-accent); border-color: var(--yk-accent); color: #fff; }
+.ytg-card.is-collector .ytg-acts button { background: transparent; border-color: #9fb8e6; color: var(--yc-ink); }
+.ytg-card.is-collector .ytg-acts button.ytg-go { background: #e8cf88; border-color: #e8cf88; color: #1b1a10; }
+.ytg-x { position: absolute; top: 8px; right: 50px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: inherit; cursor: pointer; border-radius: 10px; }
+.ytg-acts button:focus-visible, .ytg-x:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.ytg-card.is-collector :is(.ytg-acts button, .ytg-x):focus-visible { outline-color: #ffe08a; }

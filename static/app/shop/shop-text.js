@@ -112,6 +112,7 @@ export const T = Object.freeze({
   picker: {
     h: '這張卡的光效', none: '不用光效', left: '還有 {n} 次', chip: '{name}・還有 {n} 次', chipFree: '{name}',
     freeSub: '這一季人人都有，匿名卡也能用',
+    perkSub: '得獎人專屬・不限次數、不扣光點', perkAnon: '匿名卡不能用得獎人專屬光效（大家會認出是你）。',   // 6.6.6 暫稿
     day: '今天已經送出 1 張光效卡了，明天就能再用。（每天 1 張、7 天 4 張）',
     week: '這 7 天已經送出 4 張光效卡了，{date} 起就能再用。（每天 1 張、7 天 4 張）',
     anon: '匿名卡只能用這一季的免費光效。', anonDrop: '匿名的時候，小螢會幫你把燈籠收起來，免得被認出來。',
@@ -157,7 +158,7 @@ export const T = Object.freeze({
     later: '晚點再去', go: '提著燈進去看看', closeAria: '關閉',
   },
   // 光效名稱（小圖示 aria-label、清單）
-  fxNames: { firefly: '螢火', stream: '流光', snow: '雪光', frost: '冬夜小燈' },
+  fxNames: { firefly: '螢火', stream: '流光', snow: '雪光', frost: '冬夜小燈', crown: '金芒', galaxy: '銀潮' },   // 6.6.6 crown／galaxy＝得獎人專屬光效（定稿名稱，和 fb/perks-logic.js PERK_TEXT 一起改）
   fxAria: '{name}光效', fxListAria: '有光效：{name}',
   // 第 13 節名稱（商品資料沒有 n 時的後備；後台改名以 shop/items 為準）
   frostName: '冬夜小燈', frostStory: '小螢送給每一個人的：卡片一角，一盞安靜的小燈。',

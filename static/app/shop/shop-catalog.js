@@ -3,6 +3,7 @@
 // 名稱、小字、故事：文案-拾光小舖畫面.md 第 4.3、13 節（定稿）。價格：game-design/商城貨幣提案.md v2 第 3.4 節。
 // 時間一律台灣時間（+08:00）。冬季光櫃 12/1～2/28；冬至檔期 12/14～12/28。
 // 光印（messages.st）、節日小物（messages.hd）第一期還沒有「用在卡上」的規則：12/1 先不上架（on: false，程式設計 6／小陳 11/01 定），第二期再開。
+import { PERK_STYLES } from '../fb/perks-logic.js';   // 6.6.6
 const tw = (s) => Date.parse(s);
 const WINTER = { s: tw('2026-12-01T00:00:00+08:00'), e: tw('2027-02-28T23:59:59.999+08:00'), season: 'winter' };
 const DONGZHI = { s: tw('2026-12-14T00:00:00+08:00'), e: tw('2026-12-28T23:59:59.999+08:00') };
@@ -53,4 +54,5 @@ export const SHOP_THEME_META = Object.freeze({
   'theme-snowlantern': { cls: 't-snowlantern', name: '雪夜燈籠', lt: 'lt-snowlantern' },
 });
 // 光效樣式代號 → 商品 g（季節免費款不賣，不在 shop/items）
-export const FX_STYLES = Object.freeze({ fx_firefly: 'firefly', fx_stream: 'stream', fx_snow: 'snow', fx_frost: 'frost' });
+// 6.6.6：得獎人專屬光效（不賣、不在 shop/items；能不能用看 fb/perks-logic.js）也在這裡登記樣式，fx.js 才畫得出來
+export const FX_STYLES = Object.freeze({ fx_firefly: 'firefly', fx_stream: 'stream', fx_snow: 'snow', fx_frost: 'frost', ...PERK_STYLES });

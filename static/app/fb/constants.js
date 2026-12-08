@@ -512,5 +512,35 @@ export const K = Object.freeze({
     "show_until": 1797091199999,
     "rate_per_min": 60,
     "party": 1796918400000
+  },
+  "YEAR_TITLES": {
+    "catalog": [
+      {
+        "k": "king",
+        "en": "Crown of Gratitude",
+        "n": "感謝之王",
+        "award": "感謝之王",
+        "tier": 2
+      },
+      {
+        "k": "collector",
+        "en": "Heart of the Milky Way",
+        "n": "星河之心",
+        "award": "感謝收藏家",
+        "tier": 2
+      }
+    ],
+    "name_max": 12,
+    "note_max": 100,
+    "perks": {
+      "king": {
+        "theme": "theme-yt-king",
+        "fx": "fx_yt_king"
+      },
+      "collector": {
+        "theme": "theme-yt-collector",
+        "fx": "fx_yt_collector"
+      }
+    }
   }
 });

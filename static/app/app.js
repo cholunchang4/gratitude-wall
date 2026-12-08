@@ -12,6 +12,9 @@ import { countWords } from './fb/wordcount.js';      // T107 字數（英文以�
 import { createNudge } from './nudge.js';             // T113（6.6.1）說明書／頭像／換模板 使用率提醒
 import { slot } from './popup-slot.js';              // T113 一次開頁最多一個自己跳出來的東西
 import { K as WALL_K } from './fb/constants.js';      // T113：點亮星空結束時間（小卡的星空那一行只到 11/30）
+import { createTitles } from './titles.js';            // 6.6.5 年度稱號（具名卡左上角徽章、清單、說明書；公開前讀不到）
+import { createYtPerks } from './yt-perks.js';         // 6.6.6 得獎人專屬模板＋光效（持有年度稱號的人才能用；公開後才出現）
+import * as PERK from './fb/perks-logic.js';           // 6.6.6
 // 資料改由 Firebase Realtime Database 提供（fb/backend.js 把 5.5 的 api/... 對應到資料庫的讀寫與即時監聽）。
 // 等級、配額、解鎖、萬聖變身的判斷在 fb/logic.js，資料庫規則（database.rules.json）在伺服器端再強制檢查一次。
 let SESSION = null, BACKEND = null;
@@ -19,6 +22,8 @@ let PROFILE = null, PUI = null, K1K = null;
 let YP26 = null;                            // T108「手心的光」活動頁（yp26/yp26.js）：startApp 裡動態載入，出錯不影響主牆
 let SHOP = null, FX = null;   // T102：startApp 裡建立（FX＝留言光效顯示 shop/fx.js）
 let NUDGE = null;                           // T113：startApp 裡建立（nudge.js）；出錯不影響主牆
+let TITLES = null;                          // 6.6.5 年度稱號（titles.js）：startApp 裡建立；出錯不影響主牆
+let YTP = null;                             // 6.6.6 得獎人專屬模板＋光效（yt-perks.js）：startApp 裡建立；出錯不影響主牆
 let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EXT 是給資料卡畫面的掛勾（建立後填入）     // T098：startApp 裡建立
 
         let currentUser = null;   // { uid, displayName }：由 me 轉出，維持 4.8 程式碼原本用的形狀
@@ -28,7 +33,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.6.4";   // 6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.6.6";   // 6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -178,6 +183,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         }
         // ② Lv.9 以上：自己擁有的最高級獎勵模板（只看伺服器給的 me.unlocks.reward_themes，沒解鎖的不會出現；管理員不套）
         const REWARD_RANK = ['theme-ultimate', 'theme-cosmic', 'theme-gold', 'theme-holo', 'theme-neon'];
+        function perkDefaultTheme() {
+            if (!YTP || !ME) return null;
+            const an = document.getElementById('anonCheck');
+            try { return YTP.defaultTheme(!!(an && an.checked)) || null; } catch (e) { return null; }
+        }
         function rewardDefaultTheme() {
             if (!ME || ME.is_admin) return null;
             const owned = (ME.unlocks && Array.isArray(ME.unlocks.reward_themes)) ? ME.unlocks.reward_themes : [];
@@ -230,6 +240,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 b.setAttribute('aria-checked', on ? 'true' : 'false');
                 b.classList.toggle('active', on);
                 const cell = b.closest('.swatch-item'); if (cell) cell.classList.toggle('is-checked', on);
+                if (cell && b.classList.contains('theme-yt-btn')) cell.style.display = (document.getElementById('anonCheck') || {}).checked ? 'none' : '';   // 6.6.6 匿名／假面：得獎人專屬色票整格藏起來
                 const locked = b.classList.contains('locked') || b.classList.contains('sn-locked');   // T101：星夜沒解鎖時的鎖
                 if (locked) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
                 const cap = cell && cell.querySelector('.swatch-cap[data-name]');
@@ -693,6 +704,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function avatarPhotoOf(uid) { return PROFILE && uid && isActiveUid(uid) ? safeImageUrl(PROFILE.smallOf(uid)) : ''; }
         // 卡片作者的照片：匿名／假面卡一律沒有（不能透過頭像認出作者）
         function cardAvatarOf(msg) { return (!msg.author || msg.anonymous) ? '' : (safeImageUrl(msg.avatarUrl) || avatarPhotoOf(msg.authorKey)); }
+        // 6.6.5 年度稱號：只有具名卡（有作者編號、不是匿名或假面）才查稱號；稱號只來自管理員發的 yt 資料，不看卡片欄位
+        function ytUidOf(msg) { return (!msg || !msg.author || msg.anonymous || !msg.authorKey) ? '' : msg.authorKey; }
+        function ytCardBadge(msg) { const u = ytUidOf(msg); return u && TITLES ? TITLES.cardBadge(u) : ''; }   // 卡片左上角徽章槽
+        function ytChip(msg) { const u = ytUidOf(msg); return u && TITLES ? TITLES.chip(u) : ''; }             // 清單列作者名後的小籤
+        function ytSig(msg) { const u = ytUidOf(msg); return u && TITLES ? TITLES.sig(u) : ''; }
         function pcUidAttr(msg) { return (!msg.author || msg.anonymous || !isActiveUid(msg.authorKey)) ? '' : ` data-pc-uid="${escapeHtml(msg.authorKey)}"`; }
         // 資料卡上的「寫感謝卡給 ○○」：關掉放大卡，收件人帶入通訊錄姓名，游標到內容欄
         // T101：星空元件用的頭像（和資料卡同一套 .pav：有上傳頭像就用照片，否則姓名縮寫色塊）
@@ -1248,12 +1264,17 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         }
         // T101 星夜模板（繁星解鎖、人人永久；不進自動預設）：卡片 class、名稱、星點特效
         THEME_CLASS['theme-starnight'] = 'sn-card'; THEME_NAMES['theme-starnight'] = '星夜'; FX_THEMES.add('theme-starnight');
+        // 6.6.6 得獎人專屬模板（theme-yt-king → t-yt-king／lt-yt-king；名稱在 fb/perks-logic.js PERK_TEXT）。卡片帶 .fx 圖層給 yt-perks.css 畫底紋
+        for (const p of PERK.PERKS) { THEME_CLASS[p.theme] = `t-yt-${p.k}`; THEME_NAMES[p.theme] = (PERK.PERK_TEXT[p.k] || {}).tpl || p.theme; FX_THEMES.add(p.theme); }
         function themeClassOf(t) { return THEME_CLASS[t] || 't-classic'; }
         // 畫面上用的主題：照留言本身的主題（中秋月光在活動外另有淺色顯示，見 themeClassOf）
         function displayThemeOf(msg) {
             // 卓倫決定（10/17）：照留言當初選的主題顯示；只有主題本身是 theme-admin 的卡才是至尊外觀（管理員徽章、簽名照舊）
+            if (PERK.isPerkTheme(msg.theme) && YTP && !YTP.display(msg).theme) return 'theme-classic';   // 6.6.6 稱號被撤銷：舊卡改用一般模板顯示
             return THEME_CLASS[msg.theme] ? msg.theme : 'theme-classic';
         }
+        // 6.6.6 專屬光效：稱號被撤銷 → 舊卡不顯示光效（給 shop/fx.js 的 msg 拿掉 fx）
+        function fxMsgOf(msg) { return (msg && PERK.isPerkFx(msg.fx) && YTP && !YTP.display(msg).fx) ? { ...msg, fx: '' } : msg; }
         // 頭像文字（姓名縮寫）。要改規則只改這個函式，或下面這一行：
         //   中文取「名字」（預設，同姓的人很多）；改成 'surname' 就是取姓（第一個字）。
         const CJK_INITIAL_MODE = 'given';
@@ -1292,11 +1313,12 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const theme = displayThemeOf(msg);
             const isAnonAuthor = !msg.author || !!msg.anonymous;
 
-            // 徽章（每張卡最多 1 枚）：至尊 > 人氣王 > 節慶（只在該節慶期間；中秋另在「我的回憶」顯示）> 等級（本人 Lv.9～13 看到自己的隱藏稱號，其他人看到感謝大師）
-            let badge = '';
+            // 徽章（每張卡最多 1 枚）：至尊 > 人氣王 > 年度稱號（6.6.5，只有具名卡）> 節慶（只在該節慶期間；中秋另在「我的回憶」顯示）> 等級（本人 Lv.9～13 看到自己的隱藏稱號，其他人看到感謝大師）
+            let badge = ''; const ytB = ytCardBadge(msg);
             if (theme === 'theme-admin-neon') badge = '<span class="badge admin-neon admin-badge">🛡️ 系統管理員</span>';   // 原版管理員徽章（流動膠囊）
             else if (isAdminCard) badge = '<span class="badge supreme admin-badge">至尊</span>';
             else if (isTopLiked) badge = `<span class="badge crown crown-badge">人氣王 ${likeCount}</span>`;
+            else if (ytB) badge = ytB;
             else if (IS_HALLOWEEN && theme === 'theme-halloween') badge = '<span class="badge vamp vampire-badge">🦇 暮夜吸血鬼</span>';
             else if (checkIsMidAutumn(msg.timestamp || 0) && (IS_MID_AUTUMN || isFilterMeOnly)) badge = '<span class="badge fest festival-badge">團圓大使</span>';
             else if (ownHiddenLevelFor(msg)) badge = `<span class="badge hidden-title ht-${Number(userLevel)}">${HIDDEN_TITLE[userLevel]}</span>`; // 隱藏等級只有本人看得到
@@ -1341,7 +1363,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const img = msg.image ? String(msg.image) : '';
             return [msg.text, msg.receiver, msg.author, msg.anonymous, cardAvatarOf(msg), pcUidAttr(msg), msg.theme, msg.authorLevel, msg.isAdminCard, msg.isMine,
                     msg.timestamp, img, lc, (msg.likers || []).join('\u0002'), msg.likedByMe,
-                    (lc === maxLikes && maxLikes > 0), currentUser ? currentUser.uid : '', ownHiddenLevelFor(msg), IS_HALLOWEEN, IS_MID_AUTUMN, msg.src || ''].join('\u0001');   // T101 src
+                    (lc === maxLikes && maxLikes > 0), currentUser ? currentUser.uid : '', ownHiddenLevelFor(msg), IS_HALLOWEEN, IS_MID_AUTUMN, msg.src || '', ytSig(msg), msg.fx || '', YTP ? YTP.sig(msg) : ''].join('\u0001');   // T101 src；6.6.5 年度稱號；6.6.6 專屬模板／光效（撤銷時重畫）
         }
 
         // 套用卡片外觀與內容（保留拖曳、放大、漂浮等狀態）
@@ -1361,7 +1383,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             card.innerHTML = generateCardHTML(msg, maxLikes);
             card._sig = cardSignature(msg, maxLikes);
             bindCardEvents(card, msg);
-            if (SHOP) SHOP.decorate(card, msg);   // T102：光框、進場、動態名額；作者旁的稱號、徽章、頭像光環（equip 變了由 shop-app 自己重套，不用進卡片指紋）
+            if (SHOP) SHOP.decorate(card, fxMsgOf(msg));   // T102（6.6.6：撤銷稱號的專屬光效不顯示）：光框、進場、動態名額；作者旁的稱號、徽章、頭像光環（equip 變了由 shop-app 自己重套，不用進卡片指紋）
         }
 
         // 4.8：卡片本身的事件只綁一次，處理時讀 card._msg（最新資料）；按鈕在每次重畫內容後重新綁定
@@ -1727,13 +1749,41 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (USE_EMULATOR) window.__wallBackend = BACKEND;      // 只有本機模擬器測試用
             PROFILE = new ProfileService({ db: SESSION.db, meId: SESSION.meId, isAdmin: SESSION.isAdmin, isActive: isActiveUid,
                 write: (up) => BACKEND.write(up), now: () => BACKEND.now() });
-            PUI = createProfileUI({ profile: PROFILE, meId: SESSION.meId, isAdmin: !!SESSION.isAdmin,
+            try { TITLES = createTitles({ db: SESSION.db, meId: SESSION.meId, nameOf: (u) => BACKEND.s.nameOf(u), toast: (t, bad) => showToast(t, bad ? 5000 : 3000) }); }
+            catch (e) { TITLES = null; console.error('[titles] 年度稱號沒有載入，主牆照常運作', e); }
+            PUI = createProfileUI({ profile: PROFILE, meId: SESSION.meId, isAdmin: !!SESSION.isAdmin, titles: TITLES,
                 meName: () => (ME && ME.name) || BACKEND.s.nameOf(SESSION.meId), nameOf: (u) => BACKEND.s.nameOf(u), isActive: isActiveUid, uidByName,
                 avatarColor: (u, n) => avatarColorOf(u, n), initials: initialsOf, logout: doLogout, avatarBtn: userAvatar, ext: SKY_EXT,
                 writeTo: (name, o) => (SKY && o && o.uid ? SKY.composeFrom({ ...o, name }) : writeThanksTo(name)),   // T101：從說明書寫卡＝星光卡
                 nudgeState: () => (NUDGE ? NUDGE.state() : null), onCardSaved: (c) => { if (NUDGE) NUDGE.onCardSaved(c); } });   // T113
             PROFILE.on(() => { scheduleRefresh(); mbRender(); if (ME) renderMyAvatar(); });   // 頭像下載好、有人換頭像：只重畫有變的卡（卡片指紋含頭像）
             PROFILE.start();
+            if (TITLES) {   // 6.6.5：稱號變了只重畫有變的卡（卡片指紋含稱號）；得獎人數變了（公開那一刻）重排一次牆面（有徽章的卡上方要多留位置）
+                let ytN = 0;
+                TITLES.on(() => { scheduleRefresh(); if (PUI) PUI.repaintViewers(); const n = TITLES.count(); if (n !== ytN) { ytN = n; if (messagesLoaded && window.innerWidth > 768) setTimeout(() => renderWall(), 60); } });
+                TITLES.start(); if (USE_EMULATOR) window.__titles = TITLES;
+            }
+            // 6.6.6 得獎人專屬模板＋光效：樣式選單的專屬色票、預設模板、撰寫區光效選項、撤銷後舊卡改一般模板、恭喜小卡
+            if (TITLES) {
+                try {
+                    YTP = createYtPerks({ titles: TITLES, meId: SESSION.meId, isAdmin: !!SESSION.isAdmin,
+                        addSwatch: (theme, cls, name, cap) => { const btn = addLimitedSwatch(theme, cls, name, cap); syncPickerState(); return btn; },
+                        removeSwatch: (btn) => { const c = btn.closest('.sw-cell'); if (c) c.remove(); if (currentTheme === btn.getAttribute('data-theme')) { currentTheme = 'theme-classic'; themeManuallySelected = false; if (ME) pickAutoTheme(getValidMessages()); } syncPickerState(); },
+                        onChange: () => { if (!themeManuallySelected && ME) pickAutoTheme(getValidMessages()); if (SHOP) SHOP.onComposerChange(); },
+                        writeWith: (t) => { themeManuallySelected = true; currentTheme = t; syncPickerState(); if (SHOP) SHOP.onComposerChange(); focusComposerNow(); },
+                        openManual: () => { if (PUI) PUI.openViewer(SESSION.meId, userAvatar); },
+                        canPopup: () => !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim, .sh-overlay') });
+                    // 勾／取消匿名（假面舞會同一個勾選框）：專屬色票整格藏起來（得獎模板一出現就認得出是誰）；正在用專屬模板（手動選的也算）→ 換回預設。
+                    // 沒手動選模板時重挑預設（取消匿名會回到專屬模板）。送出時 perks-logic 仍會擋匿名＋專屬（保險）
+                    const an = document.getElementById('anonCheck');
+                    if (an) an.addEventListener('change', () => {
+                        if (an.checked && PERK.isPerkTheme(currentTheme)) themeManuallySelected = false;
+                        if (!themeManuallySelected && ME && (PERK.isPerkTheme(currentTheme) || YTP.defaultTheme(false))) pickAutoTheme(getValidMessages());
+                        syncPickerState();
+                    });
+                    if (USE_EMULATOR) window.__ytp = YTP;
+                } catch (e) { YTP = null; console.error('[yt-perks] 專屬模板與光效沒有載入，主牆照常運作', e); }
+            }
             // T113 說明書／頭像／換模板 使用率提醒（nudge.js）：原地提示、送出後與收到卡的小卡、樣式小提示、開頁備援。出錯時主牆照常
             try {
                 NUDGE = createNudge({ meId: SESSION.meId, profile: PROFILE, pui: PUI, nowMs: () => nowMs(), meReady: () => !!ME,
@@ -1789,6 +1839,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             SHOP = createShopApp({ session: SESSION, emulator: USE_EMULATOR, nowMs: () => nowMs(), wall: document.getElementById('wall'),
                 anonCheck, pickerBefore: document.getElementById('emojiPicker'), tools: document.querySelector('.tools'), mobileBar: document.querySelector('.switch-bar'),
                 getTheme: () => currentTheme,
+                perkFx: () => (YTP ? YTP.fxOptions() : []), perkHeld: () => (YTP ? YTP.held() : {}),   // 6.6.6 得獎人專屬光效
                 setTheme: (t) => { const b = document.querySelector(`.theme-btn[data-theme="${t}"]`); if (b) b.click(); },
                 addSwatch: (theme, cls, name, cap) => { const btn = addLimitedSwatch(theme, cls, name, cap); syncPickerState(); return btn; },
                 removeSwatch: (btn) => { const c = btn.closest('.sw-cell'); if (c) c.remove(); if (currentTheme === btn.getAttribute('data-theme')) { currentTheme = 'theme-classic'; themeManuallySelected = false; pickAutoTheme(getValidMessages()); } syncPickerState(); },
@@ -2346,7 +2397,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function pickAutoTheme(validMessages) {
             if (themeManuallySelected || isFilterMeOnly) return;
             // T111（卓倫 2026-11-20）：① 活動模板 ② Lv.9 以上最高級獎勵模板 ③ 基本款本月最少用（規則與登記方式見 addLimitedSwatch 前的說明）
-            const preset = eventDefaultTheme() || rewardDefaultTheme();
+            // 6.6.6（卓倫 12-08）：得獎人沒手動選時，預設用自己的專屬模板，排在活動預設（千光）前面；管理員、勾了匿名時不套
+            const preset = perkDefaultTheme() || eventDefaultTheme() || rewardDefaultTheme();
             if (preset) { currentTheme = preset; syncPickerState(); return; }
             const availableThemes = unlockOf('themes_basic') ? themeList.slice(0, 10) : themeList.slice(0, 3);
             // 本月牆面還沒有卡（每月 1 號清空後）：全部款式都算 0 次，等於從可用款式隨機挑（卓倫 2026-11-01）
@@ -3281,6 +3333,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         const LIST_BAR_CLASS = { 'theme-classic': 'lt-classic', 'theme-sage': 'lt-sage', 'theme-lemon': 'lt-lemon', 'theme-slate': 'lt-slate', 'theme-lavender': 'lt-lavender',
             'theme-matcha': 'lt-matcha', 'theme-ice': 'lt-ice', 'theme-midnight': 'lt-midnight', 'theme-wine': 'lt-wine', 'theme-terracotta': 'lt-terracotta', 'theme-moonlight': 'lt-moon', 'theme-k1000': 'k1000-lt', 'theme-lamp': 'lt-lamp', 'theme-snowlantern': 'lt-snowlantern',
             'theme-halloween': 'lt-halloween', 'theme-neon': 'lt-r-neon', 'theme-holo': 'lt-r-holo', 'theme-gold': 'lt-r-gold', 'theme-cosmic': 'lt-r-cosmic', 'theme-ultimate': 'lt-r-ultimate', 'theme-admin': 'lt-admin', 'theme-admin-neon': 'lt-admin-neon' };
+        for (const p of PERK.PERKS) LIST_BAR_CLASS[p.theme] = `lt-yt-${p.k}`;   // 6.6.6
         function setViewMode(mode) {
             if (mode === listState.mode) return;
             listState.mode = mode;
@@ -3358,7 +3411,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const pcAttr = pcUidAttr(m);
             return (avPhoto ? `<img class="lr-av" src="${escapeHtml(avPhoto)}" alt="" aria-hidden="true" decoding="async"${pcAttr}>`
                     : `<div class="lr-av${mask ? ' is-mask' : ''}" ${avColor} aria-hidden="true"${pcAttr}>${escapeHtml(mask ? '?' : (m.initials || initialsOf(author)))}</div>`)
-                + `<div class="lr-main"><div class="lr-head">${m.receiver ? `<span class="lr-to">To: ${markFirst(m.receiver, q)}</span>　` : ''}來自 ${pcAttr ? `<button type="button" class="pc-link"${pcAttr} aria-label="看 ${escapeHtml(author)} 的使用說明書"><b>${markFirst(author, q)}</b></button>` : `<b>${markFirst(author, q)}</b>`}${isMineMsg(m) ? '<span class="lr-mine">我</span>' : ''}${SKY ? SKY.markHtml(m.src) : ''}${SHOP ? SHOP.listExtra(m) : ''}${tier}${crown}</div>`   /* T101 */
+                + `<div class="lr-main"><div class="lr-head">${m.receiver ? `<span class="lr-to">To: ${markFirst(m.receiver, q)}</span>　` : ''}來自 ${pcAttr ? `<button type="button" class="pc-link"${pcAttr} aria-label="看 ${escapeHtml(author)} 的使用說明書"><b>${markFirst(author, q)}</b></button>` : `<b>${markFirst(author, q)}</b>`}${isMineMsg(m) ? '<span class="lr-mine">我</span>' : ''}${SKY ? SKY.markHtml(m.src) : ''}${SHOP ? SHOP.listExtra(fxMsgOf(m)) : ''}${ytChip(m)}${tier}${crown}</div>`   /* T101 */
                 + `<p class="lr-text">${markFirst(m.text || '', q)}</p>${img ? `<img class="lr-thumb" src="${escapeHtml(img)}" alt="附圖" loading="lazy">` : ''}</div>`
                 + `<div class="lr-side"><time>${time}</time><button type="button" class="like card-likes${hasLiked ? ' on liked' : ''}" aria-label="${likeWord}，目前 ${likes}" aria-pressed="${hasLiked ? 'true' : 'false'}">${icon}${likes || likeWord}</button></div>`;
         }
