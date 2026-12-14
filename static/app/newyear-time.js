@@ -37,8 +37,8 @@ export function nextBoundary(ms) {
 
 // 標題、副標（副標兩段各自不拆行：放不下一行時在「，」後換行）。全部是固定文字，可以直接當 HTML
 export const COPY = Object.freeze({
-  countdown: { title: '<span class="ny-yr">2026</span>，一光年', sub: '<span class="ny-seg">今年還沒說的謝謝，</span><span class="ny-seg">趁 2026 寫成光</span>', doc: '2026，一光年｜RDTW 感謝牆' },
-  newyear: { title: '<span class="ny-yr">2027</span>，新的光年', sub: '<span class="ny-seg">新的一年，</span><span class="ny-seg">第一道光由你寫下</span>', doc: '2027，新的光年｜RDTW 感謝牆' },
+  countdown: { title: '<span class="ny-yr">2026</span>，一整年的光', sub: '<span class="ny-seg">今年還沒說的謝謝，</span><span class="ny-seg">趁 2026 寫成光</span>', doc: '2026，一整年的光｜RDTW 感謝牆' },
+  newyear: { title: '<span class="ny-yr">2027</span>，新的光', sub: '<span class="ny-seg">新的一年，</span><span class="ny-seg">第一道光由你寫下</span>', doc: '2027，新的光｜RDTW 感謝牆' },
 });
 
 /* favicon：深夜藍圓角底＋一顆暖金光點綻開成八道短光芒（四長四短）＋一點冰白芯；不放字 */
