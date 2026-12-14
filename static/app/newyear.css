@@ -1,0 +1,267 @@
+/* ==========================================================================
+   感謝牆「跨年版」光年（fest-newyear）　美術總監「跨年-美術」2026-12-13 原型；6.7.1 程式設計接進正式程式
+   ・6.7.1 改動：跨年那一刻的層級提高到 99800～99802（站上的放大卡、小舖、資料卡等彈窗是 95000～97700，原本 94000 會被蓋住）；
+     加 ny-hold／ny-reveal（1/1 空牆邀請卡藏在遮罩下、字卡退場後才浮上來）、.ny-seg（副標在「，」後換行）、後台全站靜態 lx-off-anim。
+   ・期間：2026-12-21 00:00 ～ 2027-01-08 23:59:59（台灣時間，以伺服器時間 nowMs() 為準）
+   ・body class：
+       fest-newyear  期間內一律加
+       ny-countdown  倒數期（12/21～12/31）：深夜藍、暖金煙火
+       ny-newyear    新年期（1/1～1/8）：深夜藍漸亮到黎明，天際線透出清晨暖光、煙火更少更淡
+       ny-moment     跨年那一刻（newyear.js 自己加／拿掉，不用 app.js 管）
+   ・載入：放在 yt-perks.css 之後（最後一個）。全部以 body.fest-newyear 開頭，不影響平常外觀，不改任何卡片模板。
+   ・原則：
+     1. 不改全站 --ink／--muted（白底彈窗、撰寫區、選色盤都靠它們），深色字色只套在「直接放在背景上」的元件（版頭、工具列、狀態列、清單時間軸）。
+     2. 背景全部靜態（漸層＋星塵＋一條極淡的「一光年」光帶）；會動的只有 newyear.js 的畫布，減少動態時不建立畫布。
+     3. 動畫只動 opacity／transform。
+   ========================================================================== */
+
+/* ---------- 0. Token ---------- */
+body.fest-newyear {
+  /* 背景（app.css 的 --bg-a／--bg-b 會被手機版頭、撰寫區底、清單工具列拿去用，所以一定要換） */
+  --bg-a: #0a0f2c;               /* 天頂 */
+  --ny-sky-mid: #111a43;         /* 中段 */
+  --bg-b: #1c1d4e;               /* 地平線 */
+  --bg-glow: rgba(118,128,255,.14);
+  --ny-horizon: rgba(255,178,98,.13);   /* 地平線暖光（倒數期很淡） */
+  --ny-horizon-2: rgba(255,214,160,.0);
+  --ny-band: rgba(255,222,170,.055);    /* 「一光年」光帶 */
+  --ny-star: rgba(255,246,226,.85);
+
+  /* 背景上的字與面板（只給版頭、工具列、狀態列等用，見第 2 節） */
+  --ny-ink: #f6f2ff;             /* 主要字：對 --bg-a 17.4:1、對膠囊 #151a44 15.6:1 */
+  --ny-muted: #c9cdee;           /* 次要字：對 #151a44 10.6:1 */
+  --ny-gold: #ffd58a;            /* 標題、強調：對 #151a44 11.9:1 */
+  --ny-gold-2: #ffe7b8;          /* 副標：對 #151a44 13.9:1 */
+  --ny-glass: rgba(16,21,56,.80);       /* 膠囊、工具鈕 */
+  --ny-glass-solid: #151a44;
+  --ny-line: rgba(255,214,150,.26);
+  --ny-focus: #ffd58a;
+  --ny-year: linear-gradient(180deg, #fff6dc 0%, #ffd27a 52%, #f2a54e 100%);   /* 年份數字（最暗處 #f2a54e 對膠囊 8.1:1） */
+
+  /* 跨年那一刻 */
+  --ny-tile-a: #1d2356; --ny-tile-b: #12163a; --ny-tile-line: rgba(255,214,150,.22);
+}
+body.fest-newyear.ny-newyear {
+  --bg-a: #0f1742;
+  --ny-sky-mid: #1f2152;
+  --bg-b: #45285a;               /* 黎明前的紫 */
+  --bg-glow: rgba(140,150,255,.16);
+  --ny-horizon: rgba(255,158,104,.46);  /* 天際線清晨暖光（新年期最明顯的差別） */
+  --ny-horizon-2: rgba(255,222,170,.22);
+  --ny-band: rgba(255,226,180,.07);
+  --ny-star: rgba(255,246,226,.6);       /* 天快亮，星星淡一點 */
+}
+
+/* ---------- 1. 背景（全部靜態） ---------- */
+body.fest-newyear {
+  background:
+    radial-gradient(55% 45% at 8% 0%, var(--bg-glow), transparent 70%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--ny-sky-mid) 58%, var(--bg-b) 100%);
+  background-color: var(--bg-a);
+}
+/* .ambient（index.html 原本就有、z-index 1、fixed）：星塵＋一光年光帶＋地平線光。固定在視窗，手機捲動也不跟著跑 */
+body.fest-newyear .ambient {
+  background:
+    radial-gradient(90% 48% at 50% 112%, var(--ny-horizon), transparent 72%),
+    radial-gradient(60% 30% at 50% 104%, var(--ny-horizon-2), transparent 70%),
+    linear-gradient(-13deg, transparent 43%, var(--ny-band) 48.5%, rgba(255,240,214,.075) 50%, var(--ny-band) 51.5%, transparent 57%);
+}
+body.fest-newyear .ambient::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 23px 31px, var(--ny-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 141px 88px, var(--ny-star) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 77px 152px, var(--ny-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 199px 12px, rgba(217,236,255,.8) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 260px 190px, rgba(255,214,150,.9) 50%, transparent 51%);
+  background-size: 290px 230px;
+  opacity: .5;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 88%);
+          mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 88%);
+}
+body.fest-newyear .ambient::after {   /* 第二層較稀疏的星，錯開格子，避免看出重複 */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(1.3px 1.3px at 60px 40px, var(--ny-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 330px 260px, rgba(217,236,255,.75) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 410px 120px, rgba(255,222,170,.9) 50%, transparent 51%);
+  background-size: 470px 380px; background-position: 120px 60px;
+  opacity: .45;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+          mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+}
+
+/* ---------- 2. 背景上的元件（版頭、工具列、狀態列…）：只在這些元件換成深色用的字色 ---------- */
+body.fest-newyear :is(.topbar, .switch-bar, .status, .signature, .wall-loading, .empty-wall, .wall-more) {
+  --ink: var(--ny-ink); --muted: var(--ny-muted); --brand: var(--ny-gold); --brand-ink: var(--ny-gold-2);
+  --surface: var(--ny-glass); --line: var(--ny-line); --focus: var(--ny-focus); --lit-ink: var(--ny-gold);
+}
+body.fest-newyear .brand { border-color: var(--ny-line); box-shadow: 0 1px 0 rgba(255,236,200,.08) inset, 0 18px 40px -18px rgba(0,0,0,.7); }
+body.fest-newyear #mainTitle { color: var(--ny-gold); letter-spacing: 2px; }
+body.fest-newyear #subTitle { color: var(--ny-gold-2) !important; letter-spacing: 1px; }   /* 中秋版寫過行內 color，保險 */
+body.fest-newyear .ny-yr {                                            /* 標題裡的年份：暖金漸層字 */
+  background: var(--ny-year); -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-variant-numeric: tabular-nums; letter-spacing: 1px; padding-right: 1px;
+}
+/* 倒數小字（.ny-count）：程式設計插在 #mainTitle 前面（桌機＝標題上方的小眉標；手機＝第二列右邊） */
+.ny-count { display: none; }
+body.fest-newyear .ny-count {
+  display: flex; align-items: center; gap: 6px; width: fit-content; margin: 0 auto 3px;
+  font: 700 12px/1.2 var(--font); letter-spacing: 1.5px; color: var(--ny-gold-2); white-space: nowrap;
+}
+body.fest-newyear .ny-count[hidden] { display: none; }
+body.fest-newyear .ny-count::before {                                 /* 一顆小光點（和膠囊的 .lit-dot 同家族） */
+  content: ''; width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 40% 40%, #fffaf0, #ffcf73 60%, #e8a040);
+  box-shadow: 0 0 0 2px rgba(255,207,115,.18), 0 0 6px rgba(255,190,90,.7);
+}
+body.fest-newyear .brand > .lit-count { border-left-color: var(--ny-line); }
+body.fest-newyear .tool { background: var(--ny-glass); color: var(--ny-ink); border-color: var(--ny-line); box-shadow: 0 6px 16px -8px rgba(0,0,0,.6); }
+body.fest-newyear .tool.active { background: var(--ny-gold); color: #241600; border-color: transparent; }
+body.fest-newyear .view-switch { background: var(--ny-glass); border-color: var(--ny-line); box-shadow: none; }
+body.fest-newyear .view-switch button { color: var(--ny-muted); }
+body.fest-newyear .view-switch button[aria-pressed="true"] { background: var(--ny-gold); color: #241600; box-shadow: 0 2px 10px -2px rgba(255,190,90,.45); }
+body.fest-newyear .status .quota { background: rgba(255,255,255,.08); border-color: var(--ny-line); color: var(--ny-ink); }
+body.fest-newyear .status .maxed { color: var(--ny-gold); }
+body.fest-newyear .signature { color: rgba(225,228,255,.64); }
+body.fest-newyear .skeleton-cards span { background-image: linear-gradient(100deg, rgba(255,255,255,.05) 30%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.05) 70%); box-shadow: 0 0 0 1px rgba(255,214,150,.2); }
+body.fest-newyear .wall-loading-text { color: var(--ny-muted); }
+body.fest-newyear .wall-loading-retry { color: var(--ny-gold); }
+body.fest-newyear .more-btn { color: var(--ny-ink); }
+/* 撰寫區維持白底（和「點亮星空」同做法）：深色背景上它就是一張乾淨的卡；只把外框陰影加深，讓邊緣分得出來 */
+body.fest-newyear .composer { box-shadow: 0 0 0 1px rgba(255,236,200,.18), 0 18px 40px -16px rgba(0,0,0,.75); }
+
+/* ---------- 3. 牆面：卡片模板本身不改，只補深色背景上需要的邊界 ---------- */
+/* 深色卡（星空黑、冬夜小燈）在深夜藍上邊界太弱：加一圈 1px 暖白細線＋較深的落影（其他卡有自己的框或光暈，不動） */
+body.fest-newyear .card:is(.t-midnight, .t-snowlantern):not(.lx):not(.focused) {
+  box-shadow: 0 0 0 1px rgba(255,236,200,.24), 0 14px 30px -12px rgba(0,0,0,.7);
+}
+body.fest-newyear .card.t-classic:not(.lx):not(.focused) { box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 14px 30px -12px rgba(0,0,0,.65); }
+body.fest-newyear.card-open #wall::before { background: rgba(6,9,30,.6); }
+body.fest-newyear .focus-overlay { background: rgba(6,9,30,.55); }
+/* 月初空牆邀請卡（白底）：字色固定用一般配色；四周的虛線空位卡改成暖白，深色背景上才看得到 */
+body.fest-newyear .month-empty { --ink: #2b2b33; --brand-ink: #9f1239; --brand: #c9184a; }
+body.fest-newyear .month-empty-card { box-shadow: 0 0 0 1px rgba(255,236,200,.25), 0 30px 60px -24px rgba(0,0,0,.8); }
+body.fest-newyear .me-slot, body.fest-newyear .me-slots-m span { border-color: rgba(255,222,170,.22); background: rgba(255,255,255,.035); }
+body.fest-newyear .mboard { --mb-ink: #2b2b33; --mb-title: #9f1239; --mb-tab-on-bg: #c9184a; box-shadow: 0 0 0 1px rgba(255,236,200,.18), 0 18px 40px -18px rgba(0,0,0,.7); }
+
+/* ---------- 4. 清單模式 ---------- */
+body.fest-newyear .list-view { background: rgba(250,248,255,.94); border-color: rgba(255,236,200,.5); }   /* 桌機：亮色面板浮在夜空上，列表本身照舊 */
+body.fest-newyear .list-row::after { box-shadow: 0 0 0 3px #f7f5fd; }
+@media (max-width: 768px) {
+  /* 手機：清單直接鋪在背景上 → 時間軸、日期、說明字換淺色；每一列本身仍是白底卡，字色照舊 */
+  body.fest-newyear .list-view { background: none; border: 0; }
+  body.fest-newyear .list-view { --ink: var(--ny-ink); --muted: var(--ny-muted); --brand-ink: var(--ny-gold-2); --line: var(--ny-line); }
+  body.fest-newyear .list-row { --ink: #2b2b33; --muted: #6b6b76; --brand-ink: #9f1239; --line: rgba(120,40,60,.12); }
+  body.fest-newyear .list-row::after { box-shadow: 0 0 0 3px var(--bg-a); }
+  body.fest-newyear .list-day { background: linear-gradient(color-mix(in srgb, var(--bg-a) 96%, transparent) 70%, transparent); }
+  body.fest-newyear .list-tools .list-seg { background: rgba(255,255,255,.08); }
+  body.fest-newyear .list-tools .list-seg button[aria-pressed="true"] { background: var(--ny-gold); color: #241600; }
+  body.fest-newyear .list-search input, body.fest-newyear .list-sort { color: #2b2b33; }
+  body.fest-newyear .list-end .list-more { background: rgba(255,255,255,.08); color: var(--ny-ink); }
+}
+
+/* ---------- 5. 煙火畫布（newyear.js 建立 canvas.ny-fx，插在 .ambient 後面） ---------- */
+.ny-fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.ny-fx.is-moment { z-index: 99801; }      /* 跨年那一刻：煙火升到遮罩上面、字卡下面 */
+
+/* ---------- 6. 跨年那一刻（newyear.js 建立 .ny-scrim、.ny-stage） ---------- */
+.ny-scrim { position: fixed; inset: 0; z-index: 99800; pointer-events: none; opacity: 0;
+  background: radial-gradient(70% 60% at 50% 40%, rgba(10,14,42,.86), rgba(5,7,24,.94));
+  transition: opacity .9s ease; }
+.ny-scrim.is-on { opacity: 1; }
+.ny-scrim.is-out { opacity: 0; transition-duration: 1.4s; }
+.ny-stage { position: fixed; inset: 0; z-index: 99802; display: grid; grid-template-rows: 1fr auto auto 1fr; justify-items: center; align-content: center;
+  padding: 24px 20px calc(96px + env(safe-area-inset-bottom)); text-align: center; color: #fff6e2; font-family: var(--font);
+  opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+.ny-stage.is-on { opacity: 1; pointer-events: auto; }
+.ny-stage.is-out { opacity: 0; transition-duration: 1.4s; pointer-events: none; }
+.ny-stage > .ny-count-wrap, .ny-stage > .ny-board { grid-row: 2; grid-column: 1; align-self: center; }
+.ny-stage.is-flip > .ny-count-wrap { display: none; }   /* 倒數字比翻牌高，翻牌後拿掉，字卡才貼近數字 */
+.ny-stage > .ny-caption { grid-row: 3; }
+/* 倒數 10→1 */
+.ny-count-wrap { opacity: 0; transition: opacity .4s ease; }
+.ny-stage.is-count .ny-count-wrap { opacity: 1; }
+.ny-eyebrow { margin: 0 0 4px; font-size: clamp(14px, 1.3vw, 26px); font-weight: 700; letter-spacing: .5em; text-indent: .5em; color: #ffe2a8; }
+.ny-num { margin: 0; height: 1.05em; font-size: clamp(120px, 22vw, 360px); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ny-num span { display: inline-block; background: var(--ny-year, linear-gradient(180deg, #fff6dc, #ffd27a 52%, #f2a54e)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 30px rgba(255,190,90,.35)); }
+.ny-num span.is-in { animation: nyNumIn .55s cubic-bezier(.22,1,.36,1) both; }
+@keyframes nyNumIn { from { opacity: 0; transform: scale(.9) translateY(4%); } to { opacity: 1; transform: none; } }
+/* 翻牌 2026 → 2027 */
+.ny-board { display: flex; gap: .09em; font-size: clamp(72px, 12.5vw, 250px); opacity: 0; transform: scale(.94); transition: opacity .45s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.ny-stage.is-flip .ny-board { opacity: 1; transform: none; }
+.ny-tile { position: relative; width: .74em; height: 1.18em; perspective: 3em; border-radius: .09em;
+  box-shadow: 0 .06em .16em rgba(0,0,0,.45), 0 0 0 1px var(--ny-tile-line, rgba(255,214,150,.22)); }
+.ny-tile::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(4,6,20,.85); z-index: 5; }   /* 中縫 */
+.ny-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ny-top { top: 0; border-radius: .09em .09em 0 0; transform-origin: 50% 100%; background: linear-gradient(180deg, var(--ny-tile-a, #1d2356), #171c48); }
+.ny-bot { bottom: 0; border-radius: 0 0 .09em .09em; transform-origin: 50% 0; background: linear-gradient(180deg, #141941, var(--ny-tile-b, #12163a)); }
+.ny-half b { position: absolute; left: 0; right: 0; height: 200%; line-height: 1.18em; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
+  background: var(--ny-year, linear-gradient(180deg, #fff6dc, #ffd27a 52%, #f2a54e)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ny-top b { top: 0; } .ny-bot b { bottom: 0; }
+.ny-flap-a { z-index: 3; }
+.ny-flap-b { z-index: 4; transform: rotateX(90deg); }
+.ny-stage.is-turn .ny-flap-a { animation: nyFlapA .32s cubic-bezier(.55,0,.9,.45) forwards; }
+.ny-stage.is-turn .ny-flap-b { animation: nyFlapB .36s .32s cubic-bezier(.2,.7,.3,1.25) forwards; }
+@keyframes nyFlapA { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes nyFlapB { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+.ny-stage.is-turn .ny-tile.is-flip { animation: nyGlow 1.6s .6s ease-out both; }   /* 翻完那一格慢慢亮一下（1.6 秒一次，不閃） */
+@keyframes nyGlow { 0% { box-shadow: 0 .06em .16em rgba(0,0,0,.45), 0 0 0 1px rgba(255,214,150,.22); } 35% { box-shadow: 0 .06em .16em rgba(0,0,0,.45), 0 0 0 1px rgba(255,222,170,.7), 0 0 .5em rgba(255,190,90,.45); } 100% { box-shadow: 0 .06em .16em rgba(0,0,0,.45), 0 0 0 1px rgba(255,214,150,.3), 0 0 .3em rgba(255,190,90,.18); } }
+/* 字卡 */
+.ny-caption { margin-top: clamp(22px, 3vw, 56px); opacity: 0; transform: translateY(10px); transition: opacity .8s ease, transform .9s cubic-bezier(.22,1,.36,1); max-width: 92vw; }
+.ny-stage.is-caption .ny-caption { opacity: 1; transform: none; }
+.ny-l1 { margin: 0; font-size: clamp(24px, 2.7vw, 52px); line-height: 1.35; font-weight: 800; letter-spacing: .08em; color: #fff6e2; text-wrap: balance; }
+.ny-l2 { margin: .3em 0 0; font-size: clamp(19px, 2vw, 38px); line-height: 1.35; font-weight: 700; letter-spacing: .1em; color: #ffd58a; }
+.ny-note { margin: 1.1em 0 0; font-size: clamp(14px, 1.05vw, 20px); font-weight: 600; letter-spacing: .06em; color: #c9cdee; }
+.ny-en { margin: .7em 0 0; font-size: clamp(12px, .85vw, 16px); font-weight: 600; letter-spacing: .14em; color: #aab1dc; }
+.ny-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ny-close { position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid rgba(255,230,190,.38); background: rgba(14,18,50,.6); color: #fff1d6; font: 700 15px var(--font); letter-spacing: .08em; cursor: pointer; }
+.ny-close:hover { background: rgba(28,34,80,.8); }
+.ny-close:focus-visible { outline: 3px solid #ffd58a; outline-offset: 3px; }
+/* 跨年那一刻蓋在所有一般彈窗上面（放大卡 95000～95500、小舖／資料卡 95000～97700、提示 99500～99600 都在遮罩下）；
+   只有登入閘門（100000）和 confetti（99999）在上面。開頁名額（popup-slot）在 app.js 延到這一刻結束才決定 */
+@media (max-width: 768px) {
+  .ny-en { display: none; }                 /* 手機省略英文小字 */
+  .ny-caption { margin-top: 26px; }
+}
+
+/* ---------- 7. 減少動態 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ny-fx { display: none; }
+  .ny-num span.is-in, .ny-stage.is-turn .ny-flap-a, .ny-stage.is-turn .ny-flap-b, .ny-stage.is-turn .ny-tile.is-flip { animation: none; }
+  .ny-stage.is-turn .ny-flap-a { display: none; }                                   /* 數字直接換成 2027（不翻轉） */
+  .ny-stage.is-turn .ny-flap-b { transform: none; }
+  .ny-scrim, .ny-stage, .ny-count-wrap, .ny-board, .ny-caption { transition: none; }
+}
+/* 網站自己的「只看靜態」開關（shop.css 的 body.lx-static／lx-rm）也照減少動態處理 */
+body.lx-static .ny-fx, body.lx-rm .ny-fx, body.lx-off-anim .ny-fx { display: none; }
+body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-stage.is-turn .ny-flap-a { display: none; }
+body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-stage.is-turn .ny-flap-b { transform: none; animation: none; }
+body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-num span.is-in, body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-stage.is-turn .ny-tile.is-flip { animation: none; }
+
+/* ---------- 8. 版頭 RWD（倒數小字的位置） ---------- */
+@media (min-width: 769px) and (max-width: 960px) {
+  body.fest-newyear .brand > .ny-count { order: -1; flex: 0 0 100%; justify-content: center; margin: 0 0 2px; }
+}
+@media (max-width: 768px) {
+  body.fest-newyear .brand > .ny-count { grid-column: 1 / -1; grid-row: 2; justify-self: end; margin: -4px 0 0; font-size: 12px; letter-spacing: .5px; }
+  body.fest-newyear #mainTitle { letter-spacing: 1px; }
+}
+
+/* ---------- 9. 6.7.1 接進正式程式 ---------- */
+body.fest-newyear .ny-seg { display: inline-block; }                  /* 副標：放不下一行時在「，」後換行 */
+/* 1/1 00:00 牆面換月：月初空牆邀請卡在遮罩下先藏著（app.js 在跨年那一刻加 ny-hold），字卡退場時才浮上來（ny-reveal） */
+body.ny-hold :is(.month-empty, .me-slots, .me-slots-m) { opacity: 0 !important; pointer-events: none; }
+body.fest-newyear .month-empty.ny-reveal { animation: nyMeReveal .7s cubic-bezier(.22,1,.36,1) both; }
+body.fest-newyear .me-slots.ny-reveal, body.fest-newyear .me-slots-m.ny-reveal { animation: nyMeFade .7s ease both; }
+@keyframes nyMeReveal { from { opacity: 0; transform: translate(-50%, -50%); } to { opacity: 1; transform: translate(-50%, -54%); } }
+@keyframes nyMeFade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 768px) {
+  @keyframes nyMeReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.fest-newyear :is(.month-empty, .me-slots, .me-slots-m).ny-reveal { animation: none; }
+}
+body:is(.lx-static, .lx-rm, .lx-off-anim) :is(.month-empty, .me-slots, .me-slots-m).ny-reveal { animation: none; }

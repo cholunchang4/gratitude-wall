@@ -16,6 +16,7 @@ import { K as WALL_K } from './fb/constants.js';      // T113：點亮星空結�
 import { createTitles } from './titles.js';            // 6.6.5 年度稱號（具名卡左上角徽章、清單、說明書；公開前讀不到）
 import { createYtPerks } from './yt-perks.js';         // 6.6.6 得獎人專屬模板＋光效（持有年度稱號的人才能用；公開後才出現）
 import * as PERK from './fb/perks-logic.js';           // 6.6.6
+import * as NYT from './newyear-time.js';             // 6.7.1 跨年「光年」：期間、倒數小字、標題（煙火引擎 newyear.js 只在期間內動態載入）
 // 資料改由 Firebase Realtime Database 提供（fb/backend.js 把 5.5 的 api/... 對應到資料庫的讀寫與即時監聽）。
 // 等級、配額、解鎖、萬聖變身的判斷在 fb/logic.js，資料庫規則（database.rules.json）在伺服器端再強制檢查一次。
 let SESSION = null, BACKEND = null;
@@ -34,7 +35,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7";   // 6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.2";   // 6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -591,6 +592,105 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             renderHwEpilogue();
             syncRoster();
             updateUserLevelUI();
+            syncNewYear();   // 6.7.1 跨年「光年」（期間外什麼都不做）
+        }
+
+        // ================= 6.7.1 跨年「光年」（2026-12-21 00:00 ～ 2027-01-08 23:59:59 台灣時間，一律看伺服器時間 nowMs()） =================
+        // 外觀：body.fest-newyear＋ny-countdown／ny-newyear、標題、副標、分頁標題、favicon、倒數小字（newyear.css）。期間外完全不出現。
+        // 煙火：期間內才 import('./newyear.js')（期間外不載入）。跨年那一刻（23:59:50～00:00:16）由引擎自己播：
+        //   00:00 翻牌時牆面換成 1 月（月初空牆邀請卡先藏在遮罩下：body.ny-hold）→ 字卡退場時邀請卡才浮上來；
+        //   這段時間開頁名額（popup-slot）、新同事歡迎視窗延到結束後，其他自己跳的彈窗（canPopup 類）也先等。「回到感謝牆」與 Esc 可提早結束。
+        // 頁面開著跨過 12/21 00:00、1/1 00:00、1/9 00:00、每天 00:00（倒數小字）會自己切換：準時計時器（最長 1 小時醒一次）＋每次重畫牆面＋分頁回到前景都再檢查。
+        // 只看靜態（lx-static）、系統減少動態（lx-rm／媒體查詢）、後台全站靜態（lx-off-anim）：不放煙火、不建畫布，跨年那一刻只有靜態字卡。
+        const NY = { fx: null, loading: false, failedAt: 0, applied: '', timer: 0, base: null, settings: null, holding: false, after: [], afterTimer: 0, focusBack: null, still: null };
+        const nyReducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        function nyStill() { const c = document.body.classList; return !!(nyReducedMQ && nyReducedMQ.matches) || c.contains('lx-static') || c.contains('lx-rm') || c.contains('lx-off-anim'); }
+        function nyActive() { return NY.applied !== ''; }
+        function nyMomentOn() { return NY.holding || document.body.classList.contains('ny-moment'); }
+        function applySettingsTitle() {
+            const d = NY.settings || {};
+            document.getElementById('mainTitle').innerText = d.mainTitle || 'RDTW感謝牆';
+            document.getElementById('subTitle').innerText = d.subTitle || '每個人都可以在這裡抒發內心的感謝';
+        }
+        function syncNewYear() {
+            const t = nowMs(), ph = NYT.phaseAt(t);
+            nyApplyUI(ph, t);
+            if (ph === 'off') { if (NY.fx) { const fx = NY.fx; NY.fx = null; setTimeout(() => { try { fx.destroy(); } catch (e) {} }, 0); } }
+            else if (messagesLoaded) nyEnsureFx();   // 伺服器時間到了（第一次讀到牆面）才開煙火
+            clearTimeout(NY.timer); NY.timer = 0;
+            const nb = NYT.nextBoundary(t);
+            if (nb !== null) NY.timer = setTimeout(syncNewYear, Math.min(nb - t + 50, 3600000));
+        }
+        function nyApplyUI(ph, t) {
+            const label = NYT.countdownLabel(t);
+            const key = ph === 'off' ? '' : ph + '|' + label;
+            if (key === NY.applied) return;   // 沒變就不動畫面（每次重畫牆面都會呼叫）
+            const b = document.body, title = document.getElementById('mainTitle'), sub = document.getElementById('subTitle'), fav = document.getElementById('dynamicFavicon');
+            if (!NY.base) NY.base = { fav: fav ? fav.getAttribute('href') : '', doc: document.title };
+            if (ph === 'off') {   // 1/9 00:00 退場：全部收回
+                b.classList.remove('fest-newyear', 'ny-countdown', 'ny-newyear', 'ny-hold');
+                const c = document.getElementById('nyCount'); if (c) c.remove();
+                if (fav && fav.getAttribute('href') === NYT.FAVICON) fav.setAttribute('href', NY.base.fav);
+                document.title = NY.base.doc;
+                NY.applied = '';
+                if (!IS_HALLOWEEN && !IS_MID_AUTUMN) applySettingsTitle();
+                return;
+            }
+            const copy = NYT.COPY[ph];
+            b.classList.add('fest-newyear');
+            b.classList.toggle('ny-countdown', ph === 'countdown');
+            b.classList.toggle('ny-newyear', ph === 'newyear');
+            if (title.innerHTML !== copy.title) title.innerHTML = copy.title;   // 固定文字（newyear-time.js），不含使用者輸入
+            if (sub.innerHTML !== copy.sub) sub.innerHTML = copy.sub;
+            sub.style.color = '';
+            if (document.title !== copy.doc) document.title = copy.doc;
+            if (fav && fav.getAttribute('href') !== NYT.FAVICON) fav.setAttribute('href', NYT.FAVICON);
+            let c = document.getElementById('nyCount');
+            if (!c) { c = document.createElement('p'); c.className = 'ny-count'; c.id = 'nyCount'; title.before(c); }
+            c.textContent = label; c.hidden = !label;
+            NY.applied = key;
+        }
+        function nyEnsureFx() {
+            if (NY.fx || NY.loading || (NY.failedAt && Date.now() - NY.failedAt < 300000)) return;
+            NY.loading = true;
+            import('./newyear.js').then((mod) => {
+                if (NY.fx || NYT.phaseAt(nowMs()) === 'off') return;
+                NY.still = nyStill();
+                NY.fx = mod.createNewYearFx({ nowMs: () => nowMs(), reducedMotion: NY.still, onPhase: () => syncNewYear(), onTick: () => syncNewYear(), onMoment: nyOnMoment });
+                NY.fx.start();
+                if (USE_EMULATOR) window.__nyfx = NY.fx;   // 只有本機模擬器測試用
+            }).catch((e) => { NY.failedAt = Date.now(); console.warn('[newyear] 煙火沒有載入，跨年外觀照常', e); })
+              .finally(() => { NY.loading = false; });
+        }
+        // 「只看靜態」、系統減少動態、後台全站靜態改變時：煙火引擎跟著切換（body class 由 shop/fx.js 維護）
+        function nySyncStill() { if (!NY.fx) return; const v = nyStill(); if (v !== NY.still) { NY.still = v; NY.fx.setReducedMotion(v); } }
+        if ('MutationObserver' in window) new MutationObserver(nySyncStill).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        if (nyReducedMQ && nyReducedMQ.addEventListener) nyReducedMQ.addEventListener('change', nySyncStill);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNewYear(); });
+        function nyOnMoment(step) {
+            if (step === 'countdown') {
+                NY.holding = true; document.body.classList.add('ny-hold');
+                NY.focusBack = document.activeElement;
+                setTimeout(() => { const btn = document.querySelector('.ny-stage .ny-close'); if (btn && NY.holding) btn.focus({ preventScroll: true }); }, 80);
+            } else if (step === 'flip') {
+                checkMonthRollover();   // 牆面換成 1 月（12 月的卡下牆；本月 0 張＝月初空牆邀請卡，藏在 ny-hold 下）、感謝榜換月
+            } else if (step === 'end') {
+                NY.holding = false;
+                checkMonthRollover();
+                document.querySelectorAll('.month-empty, .me-slots, .me-slots-m').forEach(e => e.classList.add('ny-reveal'));
+                document.body.classList.remove('ny-hold');
+                const f = NY.focusBack; NY.focusBack = null;
+                if (f && f.isConnected && f !== document.body && typeof f.focus === 'function') { try { f.focus({ preventScroll: true }); } catch (e) {} }
+                nyFlushAfter();
+            }
+        }
+        function nyFlushAfter() { clearTimeout(NY.afterTimer); NY.afterTimer = 0; NY.after.splice(0).forEach(f => { try { f(); } catch (e) { console.error('[newyear]', e); } }); }
+        /** 跨年那一刻結束後才做（開頁名額、新同事歡迎視窗）；不在那一刻就馬上做。煙火沒載入時最晚 00:00:17 照樣做 */
+        function nyAfterMoment(fn) {
+            if (!nyMomentOn() && !NYT.inMoment(nowMs())) { fn(); return; }
+            NY.after.push(fn);
+            clearTimeout(NY.afterTimer);
+            NY.afterTimer = setTimeout(() => { if (nyMomentOn()) return; nyFlushAfter(); }, Math.max(0, NYT.T.MIDNIGHT + NYT.T.POST - nowMs()) + 800);
         }
 
         // ================= 萬聖謝幕（T060 O12）：活動結束後一週，進度條的位置換成一段收尾文字 =================
@@ -637,7 +737,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             openManual: () => { if (PUI) PUI.openEditor(document.getElementById('userAvatar')); },
             focusComposer: () => { document.getElementById('composer').classList.add('expanded'); const m = document.getElementById('msgInput'); if (m) m.focus(); },
             nowMs: () => nowMs(),
-            canShowNotice: () => !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('.pc-overlay'),
+            canShowNotice: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('.pc-overlay'),
         });
         if (USE_EMULATOR) window.__k1k = K1K;
 
@@ -1163,7 +1263,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 const res = await apiWrite('api/messages', sendBody);
                 if (SKY) Promise.resolve().then(() => SKY.afterSend(res, sendBody)).catch(e => console.error('[sky]', e));   // T101：星線、星座、流星
                 if (YP26) { try { YP26.afterSend(res); } catch (e) { console.error('[yp26]', e); } }   // T108：活動期間多一句「也可以帶到年終派對 →」
-                if (res && res.message) { upsertMessage(res.message); }
+                if (res && res.message) { upsertMessage(res.message); wallPinOwn(res.message.id); }   // 6.7.2：自己剛送出的卡保證上牆（refreshNow 會放上去）
                 if (res && res.me) applyMe(res.me);
                 if (SHOP) SHOP.afterSend(res);   // T102：撰寫區光效回到「不用」
                 if (NUDGE) NUDGE.afterSend(res, sendBody);   // T113：送出後小卡（匿名／假面不出現；等送出提示收起才出現）
@@ -1205,7 +1305,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 document.getElementById('forceUpdateOverlay').style.display = 'flex'; document.getElementById('forceUpdateOverlay').classList.add('active'); return true;
             } else { sessionStorage.removeItem('updateAttempt_' + CURRENT_APP_VERSION); }
 
-            if(!IS_HALLOWEEN && !IS_MID_AUTUMN) { document.getElementById('mainTitle').innerText = data.mainTitle || 'RDTW感謝牆'; document.getElementById('subTitle').innerText = data.subTitle || '每個人都可以在這裡抒發內心的感謝'; }
+            NY.settings = { mainTitle: data.mainTitle, subTitle: data.subTitle };   // 6.7.1：跨年期間不蓋掉跨年標題，1/9 退場時用這份還原
+            if(!IS_HALLOWEEN && !IS_MID_AUTUMN && !nyActive()) applySettingsTitle();
             const newMax = data.maxMessages || 50, newDays = data.retentionDays || 30;
             const changed = newMax !== systemSettings.maxMessages || newDays !== systemSettings.retentionDays;
             systemSettings.maxMessages = newMax; systemSettings.retentionDays = newDays;
@@ -1716,11 +1817,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             messagesLoaded = true;
             if (NUDGE) { try { NUDGE.onMe(); } catch (e) { console.error('[nudge]', e); } }   // T113：留言讀到了才知道是不是「不寫卡也沒收過卡」（備援）
             wallLoadingEl.classList.remove('error'); document.getElementById('wallLoadingRetry').hidden = true;
-            if (first) { hideWallLoading(); slot.ready(); }   // T113：牆面第一次載入完成，開頁名額 3 秒後決定（popup-slot.js）
+            if (first) { hideWallLoading(); nyAfterMoment(() => slot.ready()); }   // T113：牆面第一次載入完成，開頁名額 3 秒後決定（popup-slot.js）；6.7.1 跨年那一刻開頁：等那一刻結束
             updateFestivalUI();
             if (first) {
                 restoreDraft();
-                if (!prefGet('onboarding_seen')) slot.request('onboarding', 1, () => { document.getElementById('onboardingOverlay').classList.add('active'); });   // 優先 1：一登記就給
+                if (!prefGet('onboarding_seen')) nyAfterMoment(() => slot.request('onboarding', 1, () => { document.getElementById('onboardingOverlay').classList.add('active'); }));   // 優先 1：一登記就給（6.7.1 跨年那一刻結束後）
                 bootEventKey = eventKeyByTime(); scheduleEventBoundaryTimers();
                 if (IS_HALLOWEEN) setTimeout(showHalloweenStory, 1500);
                 setTimeout(maybeShowReveal, 600);
@@ -1746,6 +1847,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         }
         async function startApp() {
             // 先登入、確認在通訊錄名單上（登入卡、不在名單上的畫面都由 fb/session.js 處理），再開始讀資料
+            try { syncNewYear(); } catch (e) { console.error('[newyear]', e); }   // 6.7.1：登入前先用這台電腦的時間換上跨年外觀（讀到伺服器時間後會再校正），避免開頁閃一下預設底色
             SESSION = await requireMember({ adminName: WALL_CONFIG.adminName, contactUrl: WALL_CONFIG.adminContactUrl });
             BACKEND = new WallBackend(SESSION);
             if (USE_EMULATOR) window.__wallBackend = BACKEND;      // 只有本機模擬器測試用
@@ -1774,7 +1876,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                         onChange: () => { if (!themeManuallySelected && ME) pickAutoTheme(getValidMessages()); if (SHOP) SHOP.onComposerChange(); },
                         writeWith: (t) => { themeManuallySelected = true; currentTheme = t; syncPickerState(); if (SHOP) SHOP.onComposerChange(); focusComposerNow(); },
                         openManual: () => { if (PUI) PUI.openViewer(SESSION.meId, userAvatar); },
-                        canPopup: () => !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim, .sh-overlay') });
+                        canPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim, .sh-overlay') });
                     // 勾／取消匿名（假面舞會同一個勾選框）：專屬色票整格藏起來（得獎模板一出現就認得出是誰）；正在用專屬模板（手動選的也算）→ 換回預設。
                     // 沒手動選模板時重挑預設（取消匿名會回到專屬模板）。送出時 perks-logic 仍會擋匿名＋專屬（保險）
                     const an = document.getElementById('anonCheck');
@@ -1806,7 +1908,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                     writeTo: writeThanksTo, setPref: (k, v) => api('POST', 'api/me/prefs', { key: k, value: v }).then(r => { if (r && r.prefs && ME) ME.prefs = r.prefs; return r; }),
                     avatar: skyAvatar, themeClass: (t) => themeClassOf(t), nowMs: () => nowMs(), toast: (t) => showToast(t, 5000),
                     isPaused: () => !imgViewer.hidden,
-                    canShowPopup: () => !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('.pc-overlay, .k1000-sky, .focus-overlay.active, #luScrim, .sh-overlay'),   /* T102：小舖開著時，點亮星空的謝幕等彈窗先等（I1） */
+                    canShowPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('.pc-overlay, .k1000-sky, .focus-overlay.active, #luScrim, .sh-overlay'),   /* T102：小舖開著時，點亮星空的謝幕等彈窗先等（I1） */
                     selectTheme: (t) => { playSound('click'); themeManuallySelected = true; currentTheme = t; onThemeChosen(); },
                     currentTheme: () => currentTheme,
                     resetTheme: () => { currentTheme = 'theme-classic'; themeManuallySelected = false; pickAutoTheme(getValidMessages()); syncPickerState(); updateStyleButton(); },
@@ -1867,7 +1969,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 msgExists: (mid) => messageById.has(mid), themeClass: (t) => themeClassOf(t), eventOn: () => IS_HALLOWEEN || IS_MID_AUTUMN,
                 relayout: () => { if (messagesLoaded && window.innerWidth > 768) renderWall(); },   // 第一次讀到 equip：重排一次（卡寬要算進稱號）
                 skyOpensBank: () => typeof SKY !== 'undefined' && !!SKY,   // 點亮星空開站時已經呼叫 bankOpen：小舖不重複呼叫（I7）
-                canPopup: () => !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim') });   // 6.6r：手心的光活動頁／說明開著時也先等
+                canPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim') });   // 6.6r：手心的光活動頁／說明開著時也先等
             FX = SHOP.fx;
             if (typeof SKY_EXT === 'object' && SKY_EXT) Object.assign(SKY_EXT, { menuExtra: SHOP.menuExtra, viewerDecor: SHOP.viewerDecor });   // T102：頭像選單「別人的光效」、資料卡的說明書背景與頭像光環（profile-ui.js 讀 ext）
             SHOP.start();
@@ -2407,6 +2509,32 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (recent.size > 400) for (const [k, t] of recent) if (wallState.swapTick - t >= WALL_COOLDOWN) recent.delete(k);
         }
 
+        // ===== 6.7.2（ownwall）：本人剛送出的卡一定上牆，停留 WALL_OWN_PIN_MS 不被輪播、整面重排、補位收回擠掉 =====
+        // 以前新卡只「試著」放上去（牆滿放不下就進輪播池，一般、千光模板都一樣），之後每 5 秒輪播隨機換 3 張、任何整面重排（拉視窗、每 10 分鐘、切「我的」、
+        // 稱號／星空版面變動、重新整理）都重新抽卡，自己剛寫的卡很快就不見。停留期間：首輪先放、輪播不換、補位不收回、放不下就請別張卡讓位。
+        // 期限＝一個自動重排週期（10 分鐘）；期限過了回到一般輪播。只記最新 3 張（連送很多張時不會讓牆面一直不輪播）。存在 localStorage：重新整理、另開分頁也算。
+        const WALL_OWN_PIN_MS = 10 * 60 * 1000, WALL_OWN_PIN_MAX = 3, WALL_OWN_PIN_KEY = 'wall_own_pin';
+        let wallOwnPins = (() => {   // [[id, 到期 ms], …]，新的在後面
+            try { const a = JSON.parse(localStorage.getItem(WALL_OWN_PIN_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[1] > Date.now()).slice(-WALL_OWN_PIN_MAX) : []; }
+            catch (e) { return []; }
+        })();
+        function wallOwnPinSave() { try { if (wallOwnPins.length) localStorage.setItem(WALL_OWN_PIN_KEY, JSON.stringify(wallOwnPins)); else localStorage.removeItem(WALL_OWN_PIN_KEY); } catch (e) { /* 存不了只影響重新整理後 */ } }
+        function wallPinOwn(id) {
+            if (!id) return;
+            wallOwnPins = wallOwnPins.filter(x => x[0] !== id).concat([[id, nowMs() + WALL_OWN_PIN_MS]]).slice(-WALL_OWN_PIN_MAX);
+            wallOwnPinSave();
+        }
+        function wallOwnPinIds() {   // 還沒到期的 id（新的在前）
+            const t = nowMs(), n = wallOwnPins.length;
+            wallOwnPins = wallOwnPins.filter(x => x[1] > t);
+            if (wallOwnPins.length !== n) wallOwnPinSave();
+            return wallOwnPins.map(x => x[0]).reverse();
+        }
+        function wallIsPinned(m) { return !!(m && m.isMine && wallOwnPins.some(x => x[0] === m.id && x[1] > nowMs())); }
+        // 這面牆（本月或「我的」）裡要保證上牆的卡，新的在前
+        function wallPinnedOf(validMessages) { const ids = wallOwnPinIds(); if (!ids.length) return []; const by = new Map(validMessages.map(m => [m.id, m])); return ids.map(id => by.get(id)).filter(m => m && m.isMine); }
+        window.__wallOwnPins = (expire) => { if (expire === -1) { wallOwnPins = wallOwnPins.map(x => [x[0], nowMs() - 1]); } return wallOwnPinIds(); };   // 測試用：-1＝當作已到期
+
         function computeMaxLikes(list) { let max = 0; list.forEach(m => { const c = likeCountOf(m); if (c > max) max = c; }); return max; }
 
         function pickAutoTheme(validMessages) {
@@ -2545,17 +2673,19 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const admin = admins.length ? admins[Math.floor(Math.random() * admins.length)] : null;
             const stars = maxLikes > 0 ? validMessages.filter(m => m !== admin && likeCountOf(m) === maxLikes) : [];
             const star = stars.length ? stars[Math.floor(Math.random() * stars.length)] : null;
-            let others = validMessages.filter(m => m !== admin && m !== star);
+            const pinned = wallPinnedOf(validMessages).filter(m => m !== admin && m !== star);   // 6.7.2：自己剛送出的卡（管理員卡、人氣王本來就固定上牆）
+            let others = validMessages.filter(m => m !== admin && m !== star && !pinned.includes(m));
             // 4.8.3：首輪約 60% 新留言、萬聖卡優先（wallMixPages）；「我的」篩選維持原本的全隨機
-            others = isFilterMeOnly ? wallShuffle(others) : wallMixPages(others, N, N - (admin ? 1 : 0) - (star ? 1 : 0)).flat();
-            const ordered = [admin, star, ...others].filter(Boolean);
+            others = isFilterMeOnly ? wallShuffle(others) : wallMixPages(others, N, N - (admin ? 1 : 0) - (star ? 1 : 0) - pinned.length).flat();
+            const ordered = [admin, ...pinned, star, ...others].filter(Boolean);
             const candidates = ordered.slice(0, N);
             wallState.hidden = ordered.slice(N);
 
             // 先建立並量好全部候選卡（一次排版），再由大到小分批放置、放好就顯示
             // 先只用字寬估出每張卡的大小（不碰版面），由大到小排好；之後每個畫面建立、量測、放置幾張，放好就顯示
-            const plan = candidates.map(m => { const depth = scDepthOf(m, maxLikes, m === star); return { m, depth, est: scEstimateArea(m, SC_DEPTH[depth] * R.B) }; });
-            plan.sort((a, b) => b.est - a.est);
+            // 6.7.2：自己剛送出的卡排最前面先放（牆還空，一定找得到位置），用近景、疊在上層（和新留言上牆一樣），不被別張卡壓住
+            const plan = candidates.map(m => { const own = pinned.includes(m), d0 = scDepthOf(m, maxLikes, m === star), depth = own && d0 !== 'admin' ? 'near' : d0; return { m, depth, own, est: scEstimateArea(m, SC_DEPTH[depth] * R.B) }; });   // 卓倫自己的管理員模板卡仍用至尊景深
+            plan.sort((a, b) => (b.own - a.own) || (b.est - a.est));
             const items = [];
             wallState.items = items;
             wallState.dealing = true;
@@ -2571,9 +2701,9 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 // 每步最多放幾張；另有 40ms 時間上限（大螢幕 60ms），避免卡住畫面。T052：大螢幕卡多、每個畫面重繪也比較久，每步多放幾張
                 const perStep = R.wide ? (gap > 40 ? 14 : 8) : gap > 100 ? 6 : gap > 40 ? 5 : 4;
                 // 資料變動時加進來的新留言（refreshWall 放進 queue）先放
-                while (wallState.queue.length) { const m = wallState.queue.shift(); const it = scMakeItem(m, wallState.maxLikes, false, R.B); scMeasure(it); items.unshift(it); }
+                while (wallState.queue.length) { const m = wallState.queue.shift(), own = wallIsPinned(m); const it = scMakeItem(m, wallState.maxLikes, false, R.B, own ? 'near' : undefined); if (own) it.z = SC_Z.near + .95; scMeasure(it); items.unshift(it); }
                 // 這一批：建立卡片並一起量測（整批只排版一次）
-                const batch = plan.splice(0, Math.max(0, perStep - items.length)).map(p => scMakeItem(p.m, wallState.maxLikes, p.m === star, R.B, p.depth));
+                const batch = plan.splice(0, Math.max(0, perStep - items.length)).map(p => { const c = scMakeItem(p.m, wallState.maxLikes, p.m === star, R.B, p.depth); if (p.own && p.depth === 'near') c.z = SC_Z.near + .95; return c; });
                 batch.forEach(scMeasure);
                 items.push(...batch);
                 for (let n = 0; n < perStep && items.length; n++) {
@@ -2581,7 +2711,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                     const c = items.shift();
                     if (!c.el.isConnected) continue; // 排版中被刪掉的留言
                     // 6.5.5（卓倫）：放不下就先不上牆，不再縮小卡片和字來硬塞；一般螢幕改成第一輪 420 個位置找不到時，再多找 1000 個（找回 6.4.3 縮小重試補到的張數）
-                    const ok = scFindSpot(c, placed, R, R.wide ? 280 : 420) || (!R.wide && scFindSpot(c, placed, R, SC_RETRY_TRIES));
+                    const ok = scFindSpot(c, placed, R, R.wide ? 280 : 420) || (!R.wide && scFindSpot(c, placed, R, SC_RETRY_TRIES))
+                        || (wallIsPinned(c.m) && scMakeRoomFor(c, placed, R));   // 6.7.2：自己剛送出的卡放不下時，請別張卡讓位
                     if (!ok) { c.el.remove(); wallState.hidden.push(c.m); failRun++; continue; } // 先不上牆，輪播時再補
                     failRun = 0;
                     scCommit(c, placed);
@@ -2640,6 +2771,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 wallState.safeMax = Math.max(N, placed.length); // 覆蓋率補位多放的卡，不要被 trimExcessCards 收回
                 wallState.layoutMs = Math.round(performance.now() - t0);
                 wallEntered = true;
+                wallEnsurePinned();   // 6.7.2：發牌中途才送出（或發牌開始時還沒標成停留）的自己的卡，發完牌立刻補上
                 enforceFxBudget();
                 maybeStartRotation();
             };
@@ -2652,9 +2784,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function renderMobileWall(validMessages, maxLikes) {
             // 4.8.3：每 10 張一頁，各頁約 60% 新留言、萬聖卡優先，頁內照時間新到舊；「我的」篩選維持時間排序
             // 至尊模板的卡（最新一張）跟桌機一樣固定上牆，放在第 1 頁最上面
+            // 6.7.2：自己剛送出的卡（停留中）排在第 1 頁最上面，比至尊卡還前面（和送出當下新卡插在最上面一致）
             const admin = isFilterMeOnly ? null : validMessages.find(m => ADMIN_THEMES.has(displayThemeOf(m)));
-            const ordered = isFilterMeOnly ? validMessages
-                : [admin, ...wallMixPages(validMessages.filter(m => m !== admin), MOBILE_PAGE, MOBILE_PAGE - (admin ? 1 : 0))
+            const pinned = wallPinnedOf(validMessages).filter(m => m !== admin);
+            const ordered = isFilterMeOnly ? [...pinned, ...validMessages.filter(m => !pinned.includes(m))]
+                : [...pinned, admin, ...wallMixPages(validMessages.filter(m => m !== admin && !pinned.includes(m)), MOBILE_PAGE, MOBILE_PAGE - (admin ? 1 : 0) - pinned.length)
                     .flatMap(p => p.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)))].filter(Boolean);
             const first = ordered.slice(0, mobileShown);
             wallState.hidden = ordered.slice(mobileShown);
@@ -2963,11 +3097,12 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         // 6.4.4：卡片內容變了（卡片大小可能變）：重新量；保護區被蓋或壓到別張卡時，在附近重新找位置（找不到就收回輪播池）
         function scRefit(card) {
             const c = card._c; if (!c || !wallState.R || !wallState.layout || wallState.layout.isMobile || card === currentFocusedCard || card === activeDragCard || card._dragged) return;
-            const oh = c.h, ow = c.w; scMeasure(c);
+            const oh = c.h, ow = c.w, at0 = [c.cx, c.cy]; scMeasure(c);
             if (Math.abs(c.h - oh) < 2 && Math.abs(c.w - ow) < 2) return;
             const others = scLivePlaced().filter(p => p !== c); scRecomputeCover(others);
             if (scInside(c, wallState.R) && scLegal(c, others)) { scPlace(c); return; }
             if (scFindSpot(c, others, wallState.R, 160, { x: c.cx, y: c.cy, r: 160 }) || scFindSpot(c, others, wallState.R, 420)) scPlace(c, 0);
+            else if (wallIsPinned(c.m)) { if (!scMakeRoomFor(c, others, wallState.R)) { [c.cx, c.cy] = at0; c._qFull = null; c._qText = null; } scPlace(c); }   // 6.7.2：自己剛送出的卡不下牆（請別張卡讓位；都不行就留在原處）
             else if (!scKeepAdmin(c, others)) { card.remove(); wallState.hidden.push(c.m); }
             const live = scLivePlaced(); scRecomputeCover(live); scRestack(live);
         }
@@ -2984,12 +3119,54 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 const at = [p.cx, p.cy];
                 if (scFindSpot(p, rest, R, 160, { x: p.cx, y: p.cy, r: 220 }) || scFindSpot(p, rest, R, 300)) { scPlace(p, 0); rest.push(p); continue; }
                 [p.cx, p.cy] = at; p._qFull = null; p._qText = null;
-                if (p.m && p.m.isMine && nowMs() - (p.m.timestamp || 0) < 300000) { rest.push(p); continue; }
+                if (p.m && p.m.isMine && (wallIsPinned(p.m) || nowMs() - (p.m.timestamp || 0) < 300000)) { rest.push(p); continue; }
                 p.el.remove(); wallState.hidden.push(p.m);
             }
             scPlace(c, 0);
             return true;
         }
+        // 6.7.2：自己剛送出的卡（c）照一般規則找不到位置時（牆滿），挑一個「要讓位的卡最少」的位置，把壓到它的卡先收回輪播池再放上去。
+        // 不讓位的卡：管理員卡、人氣王、其他停留中的自己的卡、放大中／拖曳中／拖曳過／滑鼠停著的卡。placed 會直接改（呼叫端傳 wallState.placed）。
+        function scMakeRoomFor(c, placed, R, tries = 240) {
+            const keep = p => p.depth === 'admin' || p.depth === 'star' || wallIsPinned(p.m) || p.el === currentFocusedCard || p.el === activeDragCard || p.el._dragged || p.el.matches(':hover');
+            const cr = scRadius(c), at0 = [c.cx, c.cy];
+            let best = null;
+            for (let k = 0; k < tries; k++) {
+                c.cx = R.x + scRange(c.w / 2, R.w - c.w / 2); c.cy = R.y + scRange(c.h / 2, R.h - c.h / 2); c._qFull = null; c._qText = null;
+                if (!scInside(c, R)) continue;
+                const q = scQuad(c, c.full);
+                const hit = placed.filter(p => Math.hypot(p.cx - c.cx, p.cy - c.cy) <= cr + p._r && scSat(q, p._qFull || (p._qFull = scQuad(p, p.full))));
+                if (hit.some(keep)) continue;
+                const cost = hit.length * 1e7 + hit.reduce((a, p) => a + p.w * p.h, 0);
+                if (!best || cost < best.cost) best = { cost, at: [c.cx, c.cy], hit };
+                if (!hit.length) break;
+            }
+            if (!best) { [c.cx, c.cy] = at0; c._qFull = null; c._qText = null; return false; }
+            [c.cx, c.cy] = best.at; c._qFull = null; c._qText = null;
+            for (const p of best.hit) { const i = placed.indexOf(p); if (i >= 0) placed.splice(i, 1); p.el.remove(); wallState.hidden.push(p.m); }
+            scRecomputeCover(placed);
+            return true;
+        }
+        // 6.7.2：停留中的自己的卡如果不在牆上（例如推播比送出結果先到、當時放不下進了輪播池），補上牆。refreshWall、輪播每一輪都會檢查
+        function wallEnsurePinned() {
+            if (!wallOwnPins.length || !wallState.rendered || !wallState.layout || (typeof listState !== 'undefined' && listState.mode === 'list')) return;
+            if (wallState.dealing) {   // 發牌中（例如送出時稱號變動觸發整面重排，當時卡還沒標成停留）：在輪播池裡的停留卡移到發牌佇列最前面，下一步就先放
+                if (wallState.layout.isMobile) return;
+                const back = wallState.hidden.filter(wallIsPinned);
+                if (back.length) { wallState.hidden = wallState.hidden.filter(m => !back.includes(m)); wallState.queue.unshift(...back.filter(m => !wallState.queue.includes(m))); }
+                return;
+            }
+            const pinned = wallPinnedOf(getValidMessages());
+            if (!pinned.length) return;
+            const onWall = new Set([...wall.querySelectorAll('.message-card')].filter(e => e.style.pointerEvents !== 'none' && !e.classList.contains('fading')).map(e => e.getAttribute('data-id')));
+            const missing = pinned.filter(m => !onWall.has(m.id) && !wallState.pending.has(m.id));
+            if (!missing.length) return;
+            const ids = new Set(missing.map(m => m.id));
+            wallState.hidden = wallState.hidden.filter(m => !ids.has(m.id));
+            wall.querySelectorAll('.message-card').forEach(e => { if (ids.has(e.getAttribute('data-id'))) e.remove(); });   // 淡出中的舊卡
+            placeNewCards(missing);   // 新的在前（手機最新的在最上面）
+        }
+
         // 6.4.4：唯讀除錯指令（正式站也可以用，在瀏覽器 Console 輸入 __wallInspect()）。只看畫面上的卡片位置，不讀不寫資料庫、不顯示任何畫面。
         // 用瀏覽器自己的點擊測試（elementsFromPoint，含旋轉與疊放順序）抽樣每張卡的內文、作者列，看有沒有被別張卡蓋住。只回傳留言 id，不回傳姓名與內容
         window.__wallInspect = () => {
@@ -3158,7 +3335,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                     wallState.hidden.push(...newMessages.slice(wallState.safeMax));
                 }
             }
-            if (!wallState.dealing) { trimExcessCards(); maybeStartRotation(); enforceFxBudget(); }
+            if (!wallState.dealing) { wallEnsurePinned(); trimExcessCards(); maybeStartRotation(); enforceFxBudget(); } else wallEnsurePinned();   // 6.7.2：發牌中也先把停留卡排到佇列最前面
         }
 
         function placeNewCards(list) {
@@ -3174,9 +3351,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 scRecomputeCover(placed);
                 const c = scMakeItem(m, wallState.maxLikes, false, R.B);
                 c.depth = 'near'; c.z = SC_Z.near + .95; scSizeCard(c.el, m, SC_DEPTH.near * R.B); scMeasure(c);
-                if (scFindSpot(c, placed, R, 420)) { scCommit(c, placed); scPlace(c, 0); scRestack(placed); return; }
+                const own = wallIsPinned(m);   // 6.7.2：自己剛送出的卡一定要放上去
+                if (scFindSpot(c, placed, R, 420) || (own && !R.wide && scFindSpot(c, placed, R, SC_RETRY_TRIES))) { scCommit(c, placed); scPlace(c, 0); scRestack(placed); return; }
+                if (own && scMakeRoomFor(c, placed, R)) { scCommit(c, placed); scPlace(c, 0); scRestack(placed); return; }
                 c.el.remove();
-                const victims = placed.filter(p => p.depth !== 'admin' && p.depth !== 'star' && p.el !== currentFocusedCard && p.el !== activeDragCard).sort((a, b) => a.z - b.z);
+                const victims = placed.filter(p => p.depth !== 'admin' && p.depth !== 'star' && !wallIsPinned(p.m) && p.el !== currentFocusedCard && p.el !== activeDragCard).sort((a, b) => a.z - b.z);
                 for (const v of victims.slice(0, 6)) {
                     if (scSwapCard(v.el, m)) { wallState.hidden.push(v.m); return; }
                 }
@@ -3189,7 +3368,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function trimExcessCards() {
             if (isFilterMeOnly || (wallState.layout && wallState.layout.isMobile)) { updateMoreButton(); return; }
             const cards = Array.from(wall.querySelectorAll('.message-card:not(.focused):not(.dragging)'))
-                .filter(c => c.style.pointerEvents !== 'none');
+                .filter(c => c.style.pointerEvents !== 'none' && !wallIsPinned(c._msg));   // 6.7.2：自己剛送出的卡不收回
             const live = Array.from(wall.querySelectorAll('.message-card')).filter(c => c.style.pointerEvents !== 'none').length;
             let excess = live - wallState.safeMax;
             if (excess <= 0) return;
@@ -3203,6 +3382,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
 
         // 換掉牆上的一張卡（4.8.3：下一張由 wallPickNext 依新舊比例、萬聖卡優先挑選）
         function rotateOne(c) {
+            if (wallIsPinned(c.m)) return false;   // 6.7.2：輪播挑卡之後才變成「停留中」的卡（推播比送出結果先到）也不換
             const live = scLivePlaced();
             const onWall = new Set(live.map(p => p.m.id));
             const pool = wallState.hidden.filter(m => !onWall.has(m.id) && wallState.byId.has(m.id)).map(m => wallState.byId.get(m.id));
@@ -3225,7 +3405,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         window.__wallRotate = (n = 2) => {
             let done = 0;
             for (let i = 0; i < n; i++) {
-                const eligible = wallShuffle(scLivePlaced().filter(c => c.depth !== 'admin' && c.depth !== 'star' && !c.el._dragged && c.el !== currentFocusedCard));
+                const eligible = wallShuffle(scLivePlaced().filter(c => c.depth !== 'admin' && c.depth !== 'star' && !wallIsPinned(c.m) && !c.el._dragged && c.el !== currentFocusedCard));
                 for (let tries = 0; tries < 3 && eligible.length; tries++) if (rotateOne(eligible.shift())) { done++; break; }
             }
             return done;
@@ -3235,7 +3415,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             wallState.rotationTimer = setInterval(() => {
                 if (myGen !== currentRenderGen) return;
                 if (document.hidden || activeDragCard || currentFocusedCard || !themePicker.hidden) return;
-                const eligible = scLivePlaced().filter(c => c.depth !== 'admin' && c.depth !== 'star' && !c.el.matches(':hover') && !c.el._dragged);
+                wallEnsurePinned();   // 6.7.2：停留中的自己的卡不在牆上就補上
+                const eligible = scLivePlaced().filter(c => c.depth !== 'admin' && c.depth !== 'star' && !wallIsPinned(c.m) && !c.el.matches(':hover') && !c.el._dragged);   // 6.7.2：自己剛送出的卡不換
                 for (let i = eligible.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [eligible[i], eligible[j]] = [eligible[j], eligible[i]]; }
                 for (let k = 0; k < WALL_ROTATE_COUNT; k++) setTimeout(() => {
                     if (myGen !== currentRenderGen || document.hidden || activeDragCard || currentFocusedCard || !themePicker.hidden) return;
