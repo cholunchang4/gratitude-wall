@@ -45,7 +45,7 @@ export function createSky(deps) {
   const markSeen = (k, v = 1) => { const o = seen(); o[k] = v; ls.set(K_SEEN, o); };
 
   if (!document.getElementById('skyDefs')) document.body.insertAdjacentHTML('afterbegin', SKY_DEFS);
-  const bank = createBank({ db: deps.db, user: deps.user, meId: me, emulator: deps.emulator, onChange: (k) => onBank(k) });
+  const bank = createBank({ db: deps.db, user: deps.user, meId: me, emulator: deps.emulator, onChange: (k) => onBank(k), nowMs: deps.nowMs });   // nowMs：6.7 省錢 A／B 用台灣日期
   const lantern = createLantern({ bank, deps: { ...deps, openConstellations: () => openConstellations() }, onDone: (r) => onLanternDone(r), onWrite: (p) => composeFrom(p), onClose: () => paintBar(),
     progress: { get: () => ls.get(K_LN), set: (v) => ls.set(K_LN, v) }, isLit: () => cst().items[0].lit });
 
@@ -101,17 +101,20 @@ export function createSky(deps) {
   }
 
   // 這台裝置記下的完成、或 skyme 有、但帳本還沒有的：補呼叫 bankClaim（銀行上線後自動補寫）
+  // 6.7 省錢 A：過了領取截止（三座＝11/30）不再補（伺服器一定回 EVENT_CLOSED，12/1～8 每次登入白送一次、136 次全部 400）；
+  // 伺服器明確拒絕過的代碼，這台裝置記住不再自動送（auto，見 sky-bank.js NO_RETRY）
   let reconciling = false;
   async function reconcile() {
     if (reconciling || !bank.st.ledgerOk || bank.down) return;
     reconciling = true;
     try {
       const now = deps.nowMs(), lg = bank.st.ledger || {}, mine = { ...local(), ...(S.skyme || {}) };
-      const open = (c) => now >= Number((L.EV_CODES[c] && L.EV_CODES[c].open) || 0);
-      if (mine.pick && !lg.ev_ev26_pick && open('pick')) await bank.claim('pick');
-      if ((mine.link || myStarCards().length) && !lg.ev_ev26_link && open('link')) await bank.claim('link');
-      if (S.skyme && S.skyme.lab && !lg.ev_ev26_lab && open('lab')) await bank.claim('lab', S.skyme.lab);
-      if (now >= L.SHOP_START) for (const [i, c] of ['t1', 't2', 't3'].entries()) if (S.tier > i && !lg[`ev_ev26_${c}`]) await bank.claim(c);
+      const open = (c) => now >= Number((L.EV_CODES[c] && L.EV_CODES[c].open) || 0) && !L.claimClosed(c, now);
+      const auto = { auto: true };
+      if (mine.pick && !lg.ev_ev26_pick && open('pick')) await bank.claim('pick', null, auto);
+      if ((mine.link || myStarCards().length) && !lg.ev_ev26_link && open('link')) await bank.claim('link', null, auto);
+      if (S.skyme && S.skyme.lab && !lg.ev_ev26_lab && open('lab')) await bank.claim('lab', S.skyme.lab, auto);
+      if (now >= L.SHOP_START) for (const [i, c] of ['t1', 't2', 't3'].entries()) if (S.tier > i && !lg[`ev_ev26_${c}`] && !L.claimClosed(c, now)) await bank.claim(c, null, auto);
     } finally { reconciling = false; }
   }
   const myStarCards = () => messages().filter(m => L.isStarSrc(m.src) && deps.store.mine && deps.store.mine[m.id] && m.created_at >= L.SKY.start && m.created_at <= L.SKY.end);
@@ -383,7 +386,7 @@ export function createSky(deps) {
     const o = overlay(html, { returnTo: from });
     o.el.id = 'skCst';
     o.el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) o.close(); });
-    if (c.all && !c.allClaimed) bank.claim('all3');
+    if (c.all && !c.allClaimed && !L.claimClosed('all3', now)) bank.claim('all3', null, { auto: true });   // 6.7 省錢 A：打開就自動補，不是使用者的新動作
   }
 
   // ------------------------------------------------------------------ 第一幕完成
@@ -475,7 +478,7 @@ export function createSky(deps) {
     S.pendingStarMid = sky.src === 'pc' ? mid : null;                  // 帳本入帳 pcw 時再跳「＋5 光點」
     meteor();
     update();
-    const c = cst(); if (c.all && !c.allClaimed) bank.claim('all3');
+    const c = cst(); if (c.all && !c.allClaimed && !L.claimClosed('all3', deps.nowMs())) bank.claim('all3');   // 6.7 省錢 A：活動結束後不送（一定 EVENT_CLOSED）
   }
   function starLine(rid, first, line3) {
     const old = document.getElementById('skLine'); if (old) old.remove();

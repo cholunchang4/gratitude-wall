@@ -5,6 +5,7 @@ import { WallBackend } from './fb/backend.js';
 import { ProfileService } from './fb/profile.js';      // T098 個人資料卡＋頭像（Firebase 讀寫）
 import { createProfileUI } from './profile-ui.js';     // T098 個人資料卡畫面（檢視、編輯、裁切、自己的頭像選單）
 import { createPeopleSearch } from './people-search.js';   // 6.6 版頭「找同事」
+import { createLightbox } from './lightbox.js';   // 6.7「我的小燈盒」
 import { createK1000 } from './k1000.js';             // T100「一千道光」：千光模板、慶祝動畫、公告
 import { createComposeIdea } from './compose-idea.js';   // 6.6 撰寫區「給我一點靈感」（寫卡靈感包）
 import { createShopApp } from './shop/shop-app.js';   // T102 拾光小舖＋留言光效
@@ -33,7 +34,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.6.6";   // 6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7";   // 6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -147,7 +148,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         // 使用者沒有手動選樣式（而且不是「我的回憶」篩選）時，pickAutoTheme 依序決定預設：
         //   ① 活動預設：「活動期間限定」的模板，在期間內、這個人選得到，就是預設（卓倫：未來所有活動期間有特殊模板，一律變成預設）。
         //      同時兩個以上有效 → 活動開始時間最晚的優先（新活動比較需要推廣）；開始時間一樣 → 後登記的優先。
-        //      現有：萬聖期間吸血鬼→萬聖卡、中秋期間→中秋月光、千光期間（伺服器 k1000_theme）所有人（含管理員）→千光。
+        //      現有：萬聖期間吸血鬼→萬聖卡、中秋期間→中秋月光、千光 6.7 起不當預設（卓倫 12-13，滿牆了）。
         //   ② Lv.9 以上（非管理員）：自己擁有的最高級獎勵模板（ultimate > cosmic > gold > holo > neon）。管理員不套。
         //   ③ 其他：自己可用的基本款裡，本月牆上用得最少的（平手隨機）。
         // 手動選的保留到送出；送出後回到這套規則。
@@ -625,8 +626,9 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         });
         // T100「一千道光」（k1000.js）：期間由伺服器時間決定，applyEventState 每次拿到 events 都會呼叫 K1K.update
         K1K = createK1000({
-            // T111：千光是活動模板，期間內（伺服器 k1000_theme）所有人（含管理員）預設千光；k1000.js 6.5.15 起會傳期間，舊檔快取時用 events 裡的期間
-            addSwatch: (theme, cls, name, cap, win) => { const btn = addLimitedSwatch(theme, cls, name, cap, win || eventWindow('k1000_theme') || { start: 1, end: Infinity }); syncPickerState(); return btn; },
+            // 6.7（卓倫 2026-12-13）：千光模板已經滿牆，不再當預設（改回 ② 等級獎勵／③ 隨機用得最少的）；色票照常可手動選到 12/31（k1000.js 依期間拿掉）。
+            //   要恢復成活動預設：把 win 傳回 addLimitedSwatch 第 5 個參數（舊寫法 win || eventWindow('k1000_theme')）。
+            addSwatch: (theme, cls, name, cap, win) => { const btn = addLimitedSwatch(theme, cls, name, cap); syncPickerState(); return btn; },
             removeSwatch: (btn) => {
                 const cell = btn.closest('.sw-cell'); if (cell) cell.remove();
                 if (currentTheme === 'theme-k1000') { currentTheme = 'theme-classic'; themeManuallySelected = false; pickAutoTheme(getValidMessages()); }
@@ -1826,14 +1828,27 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 if (USE_EMULATOR) window.__yp26 = YP26;
             } catch (e) { YP26 = null; console.error('[yp26] 手心的光模組沒有載入，主牆照常運作', e); }
             if (USE_EMULATOR) { window.__profile = PROFILE; window.__pui = PUI; }
+            // 6.7「我的小燈盒」（lightbox.js）：找同事每一列的星形燈、面板空白時的小燈盒、資料卡右上角、撰寫區名牌。載入失敗或讀不到 fav 時主牆照常
+            let LBX = null;
+            try {
+                LBX = createLightbox({ db: SESSION.db, meId: SESSION.meId, write: (up) => BACKEND.write(up), nowMs: () => nowMs(),
+                    isActive: isActiveUid, nameOf: (u) => BACKEND.s.nameOf(u), validNames: () => BACKEND.s.validNames(),
+                    avatar: (u, n, size) => skyAvatar(u, n, size), onAvatar: (fn) => PROFILE.on(fn),
+                    openViewer: (u, from) => PUI.openViewer(u, from), closeViewers: () => PUI.closeAll(), ext: SKY_EXT,
+                    composer: document.getElementById('composer'), receiverInput, msgInput, canMultiTag: () => canMultiTag(),
+                    toast: (t) => showToast(t, 4000), onReceiverChange: () => scheduleTagPreview(0) });
+                if (USE_EMULATOR) window.__lb = LBX;
+            } catch (e) { LBX = null; console.error('[lb] 小燈盒沒有載入，主牆照常運作', e); }
             // 6.6 版頭「找同事」（people-search.js）：只用已載入的通訊錄姓名，不讀新資料；打開資料卡、寫卡沿用既有流程。載入失敗時主牆照常
             try {
                 const PS = createPeopleSearch({ people: () => BACKEND.s.activeUsers(), meId: SESSION.meId,
+                    ...(LBX ? { rowExtra: (u, n) => LBX.rowExtra(u, n), favSection: () => LBX.favSection() } : {}),   // 6.7 小燈盒
                     avatar: (u, n, size) => skyAvatar(u, n, size), onAvatar: (fn) => PROFILE.on(fn),
                     openViewer: (u, from) => PUI.openViewer(u, from), writeTo: (name) => writeThanksTo(name),
                     tools: document.querySelector('.tools'), mobileBar: document.querySelector('.switch-bar'), ext: SKY_EXT,
                     isBlocked: () => !!document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .me-menu, .focus-overlay.active, .message-card.focused, .lm-focus:not([hidden]), .sh-overlay, .tr-ov, .sk-overlay, .k1000-sky, .lxp, #luScrim, #imgViewer:not([hidden]), #themePicker:not([hidden])') });
                 if (USE_EMULATOR) window.__ps = PS;
+                if (LBX) LBX.attachSearch(PS);   // 6.7 小燈盒：星形燈點擊、關掉面板＝整理完成
             } catch (e) { console.error('[ps] 找同事沒有載入，主牆照常運作', e); }
             // T102 拾光小舖＋留言光效（shop/）：入口 12/1 開店後才出現；銀行或規則還沒上線時自己降級（小舖顯示暫停、撰寫區只有季節免費光效）
             SHOP = createShopApp({ session: SESSION, emulator: USE_EMULATOR, nowMs: () => nowMs(), wall: document.getElementById('wall'),

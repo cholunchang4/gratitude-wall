@@ -4,11 +4,16 @@
 // - 銀行還沒部署（404、網路錯、讀不到 wallet）時 status＝'down'：畫面改說「小螢記下了」，不顯示錯誤。
 import { ref, onValue } from '../../vendor/firebase-sdk.js';
 import { FIREBASE_CONFIG, EMULATOR } from '../fb/firebase-config.js';
+import { openedToday, markOpened, tpeDay } from '../bank-day.js';   // 6.7 省錢 B
 
 const REGION = 'asia-southeast1';
 const TIMEOUT_MS = 15000;
 const DOWN_CODES = new Set(['NOT_FOUND_FN', 'NETWORK', 'UNAVAILABLE', 'UNAUTH']);   // 逾時、伺服器錯誤是暫時的（冷啟動），不算「沒上線」
 const TRANSIENT = new Set(['TIMEOUT', 'INTERNAL']);
+// 6.7 省錢 A：活動自領被伺服器「明確拒絕」的代碼，這台裝置記住，自動補領（reconcile、打開我的星座）不再重送。
+// 'always'＝永遠不會變（活動結束、沒有這個代碼、參數錯）；'day'＝之後可能變（條件還沒達到、還沒開放、名額）→ 同一個台灣日期不再送，隔天最多再試一次。
+// 網路錯、逾時、伺服器錯誤（500）、銀行沒上線：不記，下次照樣補。使用者自己按的（升起天燈、送出實驗室／連星卡）不受影響。
+export const NO_RETRY = Object.freeze({ EVENT_CLOSED: 'always', NOT_FOUND: 'always', BAD_INPUT: 'always', NOT_ELIGIBLE: 'day', NOT_OPEN: 'day', CAP: 'day' });
 
 export class BankError extends Error {
   constructor(code, status = 0, message = code) { super(message); this.code = code; this.status = status; }
@@ -17,7 +22,7 @@ export class BankError extends Error {
 }
 
 /**
- * o = { db, user（Firebase Auth user，取 ID token）, meId, emulator: boolean, onChange(kind) }
+ * o = { db, user（Firebase Auth user，取 ID token）, meId, emulator: boolean, onChange(kind), nowMs()（伺服器時間；沒給用 Date.now） }
  * kind：'wallet' | 'ledger' | 'stars' | 'status'
  */
 export function createBank(o) {
@@ -65,20 +70,47 @@ export function createBank(o) {
       () => { st.stars = null; st.starsOk = false; fire('stars'); }));
   }
 
-  /** 開站：沒開戶就開（冪等）；失敗不報錯，只把狀態設成 down */
+  /** 開站：沒開戶就開（冪等）；失敗不報錯，只把狀態設成 down。
+   *  6.7 省錢 B：這個身分今天（台灣日期）在這台裝置已經成功開過 → 不再呼叫，回 { skipped: true }（錢包、帳本照樣即時監聽）。 */
   let retried = false;
+  const nowMs = () => { const n = o.nowMs ? Number(o.nowMs()) : NaN; return Number.isFinite(n) ? n : Date.now(); };
   async function open() {
-    try { return await call('bankOpen', {}, 30000); }
+    if (openedToday(o.meId, nowMs())) return { skipped: true };
+    try { const r = await call('bankOpen', {}, 30000); markOpened(o.meId, nowMs()); return r; }
     catch (e) {
       if (!(e instanceof BankError) || e.down) setStatus('down');
       if (!retried) { retried = true; setTimeout(open, 30000); }        // 冷啟動或剛部署：30 秒後再試一次
       return null;
     }
   }
-  /** 活動自領：成功或已領回 { ok, dup, a }；銀行沒上回 { pending: true }；條件不符等回 { ok:false, code } */
-  async function claim(code, ref_ = null) {
-    try { return await call('bankClaim', ref_ ? { ev: 'ev26', code, ref: ref_ } : { ev: 'ev26', code }); }
-    catch (e) { if (e instanceof BankError && (e.down || e.transient)) return { pending: true }; return { ok: false, code: e && e.code }; }
+  // 6.7 省錢 A：被拒絕的代碼（localStorage：sky26_nc_<meId> ＝ { 代碼: { e: 錯誤碼, d: 台灣日期序號 } }）
+  const K_NC = `sky26_nc_${o.meId}`;
+  const ncAll = () => { try { const v = JSON.parse(localStorage.getItem(K_NC) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+  const ncSave = (v) => { try { if (Object.keys(v).length) localStorage.setItem(K_NC, JSON.stringify(v)); else localStorage.removeItem(K_NC); } catch (e) { /* 存不了：照舊每次送 */ } };
+  function blocked(code) {
+    const m = ncAll()[code];
+    if (!m || !NO_RETRY[m.e]) return null;
+    return NO_RETRY[m.e] === 'always' || m.d === tpeDay(nowMs()) ? m : null;
+  }
+  function remember(code, err) {
+    const v = ncAll();
+    if (err && NO_RETRY[err]) v[code] = { e: err, d: tpeDay(nowMs()) }; else delete v[code];
+    ncSave(v);
+  }
+  /** 活動自領：成功或已領回 { ok, dup, a }；銀行沒上回 { pending: true }；條件不符等回 { ok:false, code }。
+   *  opt.auto＝自動補領（不是使用者剛做完的動作）：這台裝置記得被拒絕過就不送，回 { ok:false, code, skipped:true }。 */
+  async function claim(code, ref_ = null, opt = {}) {
+    if (opt && opt.auto) { const m = blocked(code); if (m) return { ok: false, code: m.e, skipped: true }; }
+    try {
+      const r = await call('bankClaim', ref_ ? { ev: 'ev26', code, ref: ref_ } : { ev: 'ev26', code });
+      if (ncAll()[code]) remember(code, null);
+      return r;
+    } catch (e) {
+      if (e instanceof BankError && (e.down || e.transient)) return { pending: true };
+      const c = e && e.code;
+      if (e instanceof BankError && NO_RETRY[c]) remember(code, c);
+      return { ok: false, code: c };
+    }
   }
   return {
     st, call, open, claim, listen,

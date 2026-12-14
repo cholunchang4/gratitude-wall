@@ -1,0 +1,245 @@
+/* =========================================================================
+   6.7「我的小燈盒」樣式（美術總監 2026-11-20 設計稿 design/小燈盒/lightbox.css；程式設計 T114 接上正式前台）
+   - 和設計稿的差別：補上 .pc-top-act 的定位（6.6r 的 profile-card.css 沒有這段，release-6.6 才有）；其餘照設計稿。
+   - 依附既有：people-search.css（.ps-*）、profile-card.css（.pav、.pc-*）、app.css（--font、--r-*、--sh-*、--ease-out）。
+   - 面板、資料卡、撰寫區都是白底（夜空主題下也是），所以小燈盒只做白底一套；body.hw（萬聖）另附深色撰寫區覆寫。
+   ========================================================================= */
+
+:root {
+  /* 暖光（燈盒裡的燈）——不用紅色，紅色留給品牌按鈕與真正的通知 */
+  --lb-gold: #fbbf24;          /* 實心星的燈色（裝飾，旁邊一定有深色描邊） */
+  --lb-gold-line: #b45309;     /* 星形描邊、小圖示：白底 5.0:1 */
+  --lb-gold-ink: #7a3e00;      /* 暖色底上的字：#fff7e8 上 8.3:1 */
+  --lb-spark: #c2610a;         /* 說明書更新的小星點：白底 4.0:1（非文字 ≥3:1） */
+  --lb-cream: #fff7e8;         /* 小燈盒卡片底、「在小燈盒裡」按鈕底 */
+  --lb-cream-2: #fff1d6;
+  --lb-cream-line: #f1d39a;    /* 卡片描邊 */
+  --lb-glow: rgba(251,191,36,.42);
+  --lb-hover: rgba(245,158,11,.12);
+  --lb-off: #6b6b76;           /* 空心星描邊：白底 5.3:1 */
+  --lb-ink: #2b2b33;
+  --lb-muted: #5b5b66;         /* 白底 6.6:1、#fff7e8 上 6.2:1 */
+  --lb-focus: #9f1239;         /* 沿用全站焦點色 */
+  --lb-pick: #c9184a;          /* 撰寫區「已選」：沿用品牌紅（是選取狀態，不是通知） */
+  --lb-pick-bg: #fff1f4;
+  --lb-dur-pop: 380ms;
+  --lb-ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.lb-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.lb-box, .lb-box *, .lb-strip, .lb-strip *, .lb-pop, .lb-pop *, .lb-star, .lb-star-lg { box-sizing: border-box; }
+
+/* 頭像補兩種尺寸（.pav 在 profile-card.css） */
+.pav.sz-30 { --size: 30px; font-size: 12px; }
+.pav.sz-32 { --size: 32px; font-size: 12px; }
+.pav.sz-44 { --size: 44px; font-size: 16px; }
+
+/* ---------------------------------------------------------------- 1. 星形燈按鈕
+   兩種狀態「形狀」不同：
+   - 不在小燈盒：空心星（灰描邊）＋右下小加號
+   - 在小燈盒裡：實心暖金星（深金描邊）＋上方三道小光芒，沒有加號
+   ---------------------------------------------------------------- */
+.lb-ico { display: block; overflow: visible; pointer-events: none; }
+.lb-ico .st { fill: none; stroke: var(--lb-off); stroke-width: 1.7; stroke-linejoin: round; transition: fill var(--dur-1,150ms), stroke var(--dur-1,150ms); }
+.lb-ico .plus { fill: #fff; stroke: var(--lb-off); stroke-width: 1.5; }
+.lb-ico .plus-l { stroke: var(--lb-off); stroke-width: 1.6; stroke-linecap: round; }
+.lb-ico .ray { stroke: var(--lb-gold-line); stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+[aria-pressed="true"] > .lb-ico .st, .lb-ico.is-on .st { fill: var(--lb-gold); stroke: var(--lb-gold-line); }
+[aria-pressed="true"] > .lb-ico .plus, [aria-pressed="true"] > .lb-ico .plus-l, .lb-ico.is-on .plus, .lb-ico.is-on .plus-l { display: none; }
+[aria-pressed="true"] > .lb-ico .ray, .lb-ico.is-on .ray { opacity: 1; }
+
+/* 小尺寸：搜尋結果每一列（〔寫卡〕左邊）。點擊區 44×44，圖示 22 */
+.lb-star { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lb-star .lb-ico { width: 22px; height: 22px; }
+.lb-star:hover { background: var(--lb-hover); }
+.lb-star:hover .lb-ico .st { stroke: var(--lb-gold-line); }
+.lb-star[aria-pressed="true"]::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle, var(--lb-glow) 0%, transparent 70%); pointer-events: none; }
+.lb-star:focus-visible, .lb-star-lg:focus-visible { outline: 3px solid var(--lb-focus); outline-offset: 1px; }
+.ps-row .ps-slot { margin-right: -2px; }
+
+/* 大尺寸：資料卡右上角（關閉鈕左邊）。高 44，有字 */
+.lb-star-lg { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-pill, 999px);
+  border: 1px solid #ead7b4; background: rgba(255,255,255,.94); color: var(--lb-gold-ink); font: 700 14px/1 var(--font); white-space: nowrap; cursor: pointer;
+  box-shadow: var(--sh-1); -webkit-tap-highlight-color: transparent; }
+.lb-star-lg .lb-ico { width: 22px; height: 22px; }
+.lb-star-lg .lb-ico .st { stroke: var(--lb-gold-line); }
+.lb-star-lg .lb-ico .plus, .lb-star-lg .lb-ico .plus-l { stroke: var(--lb-gold-line); }
+.lb-star-lg:hover { background: #fffaf0; border-color: #e2c48a; }
+.lb-star-lg[aria-pressed="true"] { background: var(--lb-cream-2); border-color: #eec46a; }
+.pc-top-act { position: absolute; top: 12px; right: 64px; z-index: 3; display: flex; align-items: center; gap: 6px; }   /* T114：6.6r 沒有這段定位，補在這裡 */
+/* 資料卡多一條 68px 的頂列放「收進小燈盒」和關閉鈕，內容整體往下，按鈕不壓到第一排格子或頭像（pc-box 加 class has-lb） */
+.pc-box.has-lb > .pc-scroll > .pc-body { padding-top: 68px; }
+.pc-box.has-lb.is-empty > .pc-scroll { padding-top: 40px; }
+@media (max-width: 767px) {
+  .pc-box.has-lb .pc-top-act { top: 10px; right: 62px; }                /* 全螢幕資料卡：和固定在右上角的關閉鈕並排 */
+  .pc-box.has-lb > .pc-scroll > .pc-body { padding-top: 62px; }
+  .pc-box.has-lb.is-empty .pc-top-act { top: 12px; right: 12px; }       /* 置中的「還在醞釀中」小卡：關閉鈕在畫面角落，按鈕留在卡片右上 */
+  .pc-box.has-lb.is-empty > .pc-scroll { padding-top: 48px; }
+  .pc-overlay.is-empty-wrap:has(.pc-box.has-lb) { padding-top: 64px; }   /* 6.7-on665：長名字＋稱號牌讓小卡變高時，右上角按鈕不鑽到固定的關閉鈕（10＋44）底下 */
+  .pc-overlay.is-empty-wrap .pc-box.is-empty { max-height: 100%; }        /* 6.7-on665：小卡比畫面高（矮手機＋長名字＋稱號牌）時在卡片裡捲動，不會切掉底部的〔寫感謝卡給…〕 */
+}
+@media (max-width: 374px) { .lb-star-lg { padding: 0 12px 0 10px; font-size: 13px; } }
+
+/* 收進的小回饋：星星彈一下＋六顆小光點散開（380ms）；拿出：縮一下（180ms）。減少動態時只換狀態 */
+.lb-spk { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--lb-gold); pointer-events: none; opacity: 0; }
+.is-popping > .lb-ico { animation: lbPop var(--lb-dur-pop) var(--lb-ease-pop); }
+.is-popping > .lb-spk { animation: lbSpark 460ms var(--ease-out, ease-out) both; }
+.is-dropping > .lb-ico { animation: lbDrop 180ms ease-out; }
+@keyframes lbPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes lbDrop { 0% { transform: scale(1); } 50% { transform: scale(.82); } 100% { transform: scale(1); } }
+@keyframes lbSpark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-17px); } }
+
+/* ---------------------------------------------------------------- 2. 小燈盒區塊（搜尋面板沒打字時的第一區） */
+.ps-fav { padding: 2px 0 6px; }
+.lb-box { position: relative; margin: 0 0 4px; padding: 10px 8px 8px; border-radius: 14px; background: linear-gradient(180deg, var(--lb-cream) 0%, #fffbf3 100%);
+  border: 1px solid var(--lb-cream-line); box-shadow: inset 0 1px 0 #fff; }
+.lb-box::before { /* 燈盒的暖光：右上角一團很淡的光暈 */
+  content: ""; position: absolute; right: -10px; top: -30px; width: 160px; height: 110px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(251,191,36,.20), transparent); pointer-events: none; }
+.lb-head { position: relative; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 2px 0 6px; }
+.lb-head h3 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; margin: 0; font: 700 14px/1.3 var(--font); color: var(--lb-gold-ink); letter-spacing: .02em; }
+.lb-head h3 svg { width: 20px; height: 20px; flex: none; }
+.lb-text-btn { position: relative; flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-pill, 999px); background: none; color: var(--lb-gold-ink);
+  font: 700 13px var(--font); cursor: pointer; }
+.lb-text-btn::after { content: ""; position: absolute; inset: -4px 0; }       /* 點擊區撐到 44 高 */
+.lb-text-btn:hover { background: var(--lb-hover); }
+.lb-text-btn.is-primary { background: var(--lb-gold-ink); color: #fff; }
+.lb-text-btn.is-primary:hover { background: #5f3000; }
+.lb-text-btn:focus-visible, .lb-tile:focus-visible, .lb-handle:focus-visible, .lb-mv:focus-visible, .lb-chip:focus-visible { outline: 3px solid var(--lb-focus); outline-offset: 1px; }
+
+/* 頭像格：每格 ≥ 60 寬，360 面板放 5 欄；名字最多兩行 */
+.lb-grid { position: relative; list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 2px 4px; }
+.lb-tile { position: relative; width: 100%; min-height: 80px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px 6px;
+  border: 0; border-radius: 12px; background: none; cursor: pointer; font: 600 12px/1.3 var(--font); color: var(--lb-ink); -webkit-tap-highlight-color: transparent; }
+.lb-tile:hover { background: var(--lb-hover); }
+.lb-tile .lb-av { position: relative; display: inline-grid; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #f3d79f, 0 3px 10px -2px rgba(217,119,6,.35); }
+.lb-tile .pav { --pc-ring: #fff; box-shadow: none; }
+.lb-tile .lb-nm .w { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-tile .lb-nm.is-latin { display: block; }
+.lb-tile .lb-nm { width: 100%; padding: 0 1px; text-align: center; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* 說明書有更新：頭像右上角一顆暖色四角小星（不是圓點、沒有數字、不呼吸、不用紅色） */
+.lb-new { position: absolute; right: -5px; top: -5px; width: 17px; height: 17px; pointer-events: none; }
+.lb-new path { fill: var(--lb-spark); stroke: #fff; stroke-width: 2.2; paint-order: stroke; stroke-linejoin: round; }
+
+.lb-note { position: relative; margin: 6px 6px 2px; font: 500 12.5px/1.6 var(--font); color: var(--lb-muted); }
+.lb-note .lb-ico { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; margin: 0 1px; }
+.lb-room { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 4px 0; padding: 8px 10px; border-radius: 10px;
+  background: rgba(255,255,255,.7); border: 1px dashed #e8c98a; font: 600 12.5px/1.5 var(--font); color: var(--lb-gold-ink); }
+.lb-room.is-full { border-style: solid; background: #fff; }
+.lb-room .lb-text-btn { margin-left: auto; min-height: 32px; }
+
+/* 空狀態：左邊插圖、右邊一段話 */
+.lb-empty { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 4px; }
+.lb-empty svg.lb-art { flex: none; width: 92px; height: 80px; }
+.lb-empty p { margin: 0; font: 500 13px/1.65 var(--font); color: #4a3a2a; }
+.lb-empty p b { display: block; margin-bottom: 2px; font-size: 14px; color: var(--lb-gold-ink); }
+.lb-empty .lb-ico { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin: 0 1px; }
+
+/* ---------------------------------------------------------------- 3. 整理模式（清單＋把手＋上下移＋拿出） */
+.lb-elist { position: relative; list-style: none; margin: 4px 0 0; padding: 0; }
+.lb-erow { display: flex; align-items: center; gap: 0; min-height: 48px; padding: 2px 2px 2px 0; border-radius: 12px; background: transparent;
+  transition: background var(--dur-1,150ms), box-shadow var(--dur-1,150ms); }
+.lb-erow + .lb-erow { border-top: 1px solid rgba(180,120,40,.12); }
+.lb-erow .pav { --pc-ring: #fff; }
+.lb-erow .lb-enm { flex: 1; min-width: 0; margin-left: 6px; font: 600 14px/1.3 var(--font); color: var(--lb-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-erow .lb-av { position: relative; display: inline-grid; flex: none; }
+.lb-erow .lb-new { right: -4px; top: -4px; width: 14px; height: 14px; }
+.lb-handle { flex: none; width: 40px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: #8a7a6a;
+  cursor: grab; touch-action: none; }
+.lb-handle svg { width: 16px; height: 16px; fill: currentColor; }
+.lb-handle:hover { background: var(--lb-hover); color: var(--lb-gold-ink); }
+.lb-mv { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: #5b5b66; cursor: pointer; }
+.lb-mv svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lb-mv:hover { background: var(--lb-hover); color: var(--lb-gold-ink); }
+.lb-mv[aria-disabled="true"] { color: #c9c3c6; cursor: default; background: none; }
+.lb-erow.is-out .lb-av, .lb-erow.is-out .lb-enm { opacity: .5; }
+/* 「已拿出」小標放在原本 ↑↓ 鈕的空位（拿出時那兩顆隱藏），不和名字搶寬度、不被「…」截掉（美術比對必修 2）；right 52px＝實心星 44＋右內距 2＋間隔 6 */
+.lb-erow.is-out { position: relative; }
+.lb-erow.is-out::after { content: "已拿出"; position: absolute; right: 52px; top: 50%; transform: translateY(-50%);
+  padding: 1px 6px; border-radius: 6px; background: #f1ecee; color: #5b5b66; font: 700 11.5px/1.5 var(--font); pointer-events: none; }
+.lb-erow.is-out .lb-handle, .lb-erow.is-out .lb-mv { visibility: hidden; }
+.lb-erow.is-drag { position: relative; z-index: 2; background: #fff; box-shadow: 0 10px 24px -8px rgba(120,60,0,.40), 0 0 0 1.5px #eec46a; transform: scale(1.02); }
+.lb-erow.is-drag .lb-handle { cursor: grabbing; color: var(--lb-gold-ink); }
+.lb-erow.is-slot { background: repeating-linear-gradient(-45deg, rgba(241,211,154,.25) 0 6px, transparent 6px 12px); box-shadow: inset 0 0 0 1.5px #ecca86; }
+.lb-erow.is-slot > *, .lb-erow.is-slot::after { visibility: hidden; }
+.lb-erow.is-drag + .lb-erow, .lb-erow.is-slot + .lb-erow { border-top-color: transparent; }
+
+/* ---------------------------------------------------------------- 4. 撰寫區捷徑
+   手機（≤768）：「感謝誰？」正下方一列名牌（頭像＋名字），橫向捲動。
+   桌機（≥769）：撰寫區只有一列、下方就是畫面底，所以改成「感謝誰？」聚焦時，從欄位上方彈出（和輸入名字的建議清單同一個位置）；開始打字就換成建議清單。
+   ---------------------------------------------------------------- */
+.lb-chips { display: flex; gap: 6px; }
+.lb-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; margin: 2px 0; padding: 0 12px 0 5px; border-radius: var(--r-pill, 999px);
+  border: 1px solid #ecdcc0; background: #fffaf2; color: var(--lb-ink); font: 600 13px/1 var(--font); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.lb-chip::after { content: ""; position: absolute; inset: -2px 0; }          /* 點擊區 44 高 */
+.lb-chip .pav { --pc-ring: #fff; }
+.lb-chip .lb-cn { max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; }
+.lb-chip:hover { background: #fff2dc; border-color: #e5c387; }
+.lb-chip[aria-pressed="true"] { background: var(--lb-pick-bg); border-color: var(--lb-pick); color: #9f1239; }
+.lb-chip .lb-chk { position: absolute; left: 24px; top: 22px; width: 15px; height: 15px; border-radius: 50%; background: var(--lb-pick); box-shadow: 0 0 0 2px #fff; display: none; }
+.lb-chip .lb-chk svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lb-chip[aria-pressed="true"] .lb-chk { display: block; }
+.lb-chip.is-more { padding: 0 14px; color: var(--lb-gold-ink); background: #fff; }
+.lb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 700 12px/1 var(--font); color: var(--lb-gold-ink); }
+.lb-tag .lb-ico { width: 16px; height: 16px; }
+.lb-first { margin: 0 0 2px; font: 500 12.5px/1.5 var(--font); color: var(--lb-muted); }
+
+/* 手機：名牌列 */
+.lb-strip { display: none; }
+@media (max-width: 768px) {
+  .composer.expanded .lb-strip { order: -1; width: 100%; display: block; margin: -2px 0 2px; }
+  .lb-strip .lb-row { display: flex; align-items: center; gap: 8px; }
+  .lb-strip .lb-chips { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: 0 16px 0 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .lb-strip .lb-chips::-webkit-scrollbar { display: none; }
+  .lb-strip .lb-chip { scroll-snap-align: start; }
+  .lb-strip .lb-tag { padding-left: 2px; }
+  .lb-strip .lb-tag span { display: none; }                                  /* 窄螢幕只留星形圖示；名稱在 aria-label */
+}
+@media (min-width: 420px) and (max-width: 768px) { .lb-strip .lb-tag span { display: inline; } }
+
+/* 桌機：「感謝誰？」上方的彈出框 */
+.lb-pop { position: absolute; left: -4px; bottom: calc(100% + 12px); z-index: 90006; width: 340px; padding: 10px 12px 12px; border-radius: 16px; background: #fff; color: var(--lb-ink);
+  border: 1px solid rgba(120,40,60,.12); box-shadow: var(--sh-3); animation: lbPopIn var(--dur-1,150ms) var(--ease-out, ease-out) both; }
+.lb-pop::after { content: ""; position: absolute; left: 32px; bottom: -7px; width: 12px; height: 12px; background: #fff; border-right: 1px solid rgba(120,40,60,.12); border-bottom: 1px solid rgba(120,40,60,.12); transform: rotate(45deg); }
+.lb-pop .lb-tag { margin: 0 0 8px 2px; }
+.lb-pop .lb-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lb-pop .lb-chip { width: 100%; min-width: 0; }
+.lb-pop .lb-chip .lb-cn { max-width: none; min-width: 0; }
+.lb-pop .lb-chip.is-more { justify-content: center; }
+.lb-pop .lb-first { margin: -2px 2px 8px; }
+@keyframes lbPopIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 768px) { .lb-pop { display: none !important; } }
+
+/* 萬聖等深色主題時撰寫區是深色：名牌改半透明 */
+body.hw .lb-chip { background: rgba(255,255,255,.07); border-color: rgba(253,186,116,.35); color: #f4ecff; }
+body.hw .lb-tag, body.hw .lb-first { color: #fdba74; }
+
+/* ---------------------------------------------------------------- 5. 提示訊息（沿用 .pc-toast，多一顆動作鈕） */
+.lb-toast { width: max-content; max-width: calc(100vw - 32px); flex-wrap: nowrap; text-align: left; line-height: 1.5; padding: 10px 10px 10px 16px; }
+.lb-toast > span { flex: 1 1 auto; min-width: 0; }
+.lb-toast .lb-toast-act { flex: none; }
+.lb-toast.is-low { bottom: calc(20px + env(safe-area-inset-bottom)); }
+.lb-toast .lb-ico { width: 18px; height: 18px; flex: none; }
+.lb-toast .lb-ico .st { fill: var(--lb-gold); stroke: #fde68a; }
+.lb-toast .lb-ico .ray { opacity: 1; stroke: #fde68a; }
+.lb-toast-act { position: relative; min-height: 32px; margin-left: 4px; padding: 0 12px; border: 0; border-radius: var(--r-pill, 999px); background: rgba(255,255,255,.14); color: #fde68a;
+  font: 700 14px var(--font); cursor: pointer; }
+.lb-toast-act::after { content: ""; position: absolute; inset: -6px 0; }
+.lb-toast-act:hover { background: rgba(255,255,255,.24); }
+.lb-toast-act:focus-visible { outline: 3px solid #fde68a; outline-offset: 1px; }
+@media (max-width: 768px) { .lb-toast { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+
+/* ---------------------------------------------------------------- 減少動態 */
+@media (prefers-reduced-motion: reduce) {
+  .is-popping > .lb-ico, .is-dropping > .lb-ico, .is-popping > .lb-spk, .lb-pop { animation: none !important; }
+  .lb-erow, .lb-ico .st { transition: none; }
+  .lb-erow.is-drag { transform: none; }
+}
+body.lx-rm .is-popping > .lb-ico, body.lx-rm .is-dropping > .lb-ico, body.lx-rm .is-popping > .lb-spk, body.lx-rm .lb-pop { animation: none !important; }
+
+/* hidden 一律蓋過 display（.pc-toast 是 inline-flex） */
+.lb-toast[hidden], .lb-strip[hidden], .lb-pop[hidden] { display: none !important; }

@@ -234,7 +234,8 @@ export function createPeopleSearch(deps) {
     if (e.isComposing || e.keyCode === 229) return;          // 注音、倉頡選字中：不攔
     if (e.key === 'ArrowDown') {
       clearTimeout(st.timer); render();
-      const b = openBtns()[0]; if (b) { e.preventDefault(); b.focus(); }
+      const b = openBtns()[0] || (st.q ? null : layer.querySelector('.ps-fav:not([hidden]) .lb-tile, .ps-fav:not([hidden]) .lb-handle'));   // 6.7：沒打字時先到小燈盒第一格
+      if (b) { e.preventDefault(); b.focus(); }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       clearTimeout(st.timer); render();

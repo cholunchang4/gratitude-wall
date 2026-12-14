@@ -22,6 +22,9 @@ const AMT = BANK.amounts || {};
 export const AMOUNT = { pc_cell: AMT.pc_cell ?? 5, pc_done: AMT.pc_done ?? 25 };
 const EV = (BANK.events && BANK.events.ev26) || {};
 export const EV_CODES = EV.codes || {};
+// 6.7 省錢 A：活動自領的截止（代碼有 claim_end 用它，沒有就是活動結束 end；伺服器 claimEvent 同一套）。過了就不再自動補領（一定是 EVENT_CLOSED）
+export const claimEnd = (c) => Number((EV_CODES[c] && EV_CODES[c].claim_end) || EV.end) || Infinity;
+export const claimClosed = (c, now) => Number(now) > claimEnd(c);
 export const POOL = EV.pool || { themes: ['care', 'proud', 'motiv', 'power', 'contrib', 'work'], size: 6, min: 3 };
 
 export const STARNIGHT = SKY.theme || 'theme-starnight';

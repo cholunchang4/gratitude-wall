@@ -6,6 +6,7 @@
 import { ref, onValue, update } from '../../vendor/firebase-sdk.js';
 import { FIREBASE_CONFIG, EMULATOR } from '../fb/firebase-config.js';
 import { normItems, fxSettings } from './shop-logic.js';
+import { forgetOpened } from '../bank-day.js';   // 6.7 省錢 B
 
 const REGION = 'asia-southeast1';
 const TIMEOUT_MS = 15000;
@@ -86,8 +87,13 @@ export function createShopApi(o) {
     moreLedger() { st.ledgerLimit += LEDGER_PAGE; fire('ledger'); },
     /** 換戴／取下（規則只允許戴自己抽屜裡有效的：u 要等於 inv 的 u，永久寫 -1）；value＝null 取下 */
     async setEquip(slot, value) { await update(ref(o.db), { [`equip/${me}/${slot}`]: value }); },
-    /** 購買：成功回 { ok, dup, wallet, inv }；失敗丟 ShopError */
-    async spend(item, bid) { return o.call('bankSpend', { item, bid }); },
+    /** 購買：成功回 { ok, dup, wallet, inv }；失敗丟 ShopError。
+     *  6.7 省錢 B：沒有順利回來（任何錯誤，包含逾時、網路斷）就忘掉「今天開過站」，下次開站一定再呼叫 bankOpen，
+     *  補做可能「扣了款還沒放進抽屜」的購買（重按購買沿用同一個 bid 也會補做）。 */
+    async spend(item, bid) {
+      try { return await o.call('bankSpend', { item, bid }); }
+      catch (e) { forgetOpened(me); throw e; }
+    },
     stop() { st.offs.forEach(f => { try { f(); } catch (e) { /* 略 */ } }); st.offs = []; if (st.ledgerOff) st.ledgerOff(); st.ledgerOff = null; },
   };
 }

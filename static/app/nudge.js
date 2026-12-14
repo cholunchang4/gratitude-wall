@@ -26,7 +26,8 @@ const ART = {
 // 有這些東西開著時：小卡、樣式小提示都不出現（不疊在別的視窗上；設計規格 5.2 第 3 點）
 const BUSY = '#onboardingOverlay.active, .pc-overlay, .me-menu, .sk-overlay, .sk-modal, .ln-scene, .lab-drawer, .k1000-sky, #luScrim, #rvScrim, '
   + '#yp26Page:not([hidden]), .yp-modal, #yp26Invite:not([hidden]), .sh-overlay, .tr-ov, #imgViewer:not([hidden]), #themePicker:not([hidden]), '
-  + '.focus-overlay.active, .lm-focus:not([hidden]), #psLayer:not([hidden]), .exp-card, .lxp, .modal-overlay.active';
+  + '.focus-overlay.active, .lm-focus:not([hidden]), #psLayer:not([hidden]), .exp-card, .lxp, .modal-overlay.active, '
+  + '.lb-pop:not([hidden])';   // 6.7（T114）撰寫區的小燈盒名牌彈出框開著：先不跳
 const isMobile = () => window.innerWidth <= 768;
 
 /**
@@ -323,6 +324,9 @@ export function createNudge(deps) {
     if (to && (E.composerWrap.contains(to) || (S.tn && S.tn.contains(to)))) return;
     setTimeout(() => { if (!E.composerWrap.contains(document.activeElement) && !(S.tn && S.tn.contains(document.activeElement))) hideTip(); }, 0);
   });
+  // 6.7（T114，疊在 6.6.1 上的整合調整）：小燈盒的名牌彈出框或提示出現＝使用者正在用小燈盒。
+  // 樣式小提示、浮在撰寫區上方的小卡（開頁／送出後）先收起，不算「先不要」，免得疊在一起（接在放大卡下方的小卡不受影響）
+  document.addEventListener('lb:show', () => { hideTip(); if (S.mn && !S.mn.docked) hideCard('typing'); });
   if (E.msgInput) E.msgInput.addEventListener('input', () => { if (S.mn && (S.mn.when === 'send' || S.mn.when === 'load') && E.msgInput.value.trim()) hideCard('typing'); });
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

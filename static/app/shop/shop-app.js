@@ -12,6 +12,7 @@ import { SHOP_THEMES, SHOP_THEME_META } from './shop-catalog.js';
 import { T, fmt } from './shop-text.js';
 import { fmtDate } from './shop-logic.js';
 import { K as K0 } from '../fb/constants.js';
+import { openedToday, markOpened } from '../bank-day.js';   // 6.7 省錢 B
 import { ref, get } from '../../vendor/firebase-sdk.js';
 import { filledFields, normalizeCard } from '../fb/profile-logic.js';
 
@@ -116,8 +117,9 @@ export function createShopApp(d) {
     // 每次登入呼叫一次 bankOpen（冪等）：開戶、補做「扣款成功但還沒放進抽屜」的購買。銀行沒上線時安靜失敗。
     // 點亮星空模組（sky-bank.js）開站時已經會呼叫一次：有它就不重複呼叫（整合問題 I7）；沒有時大家共用 window.__bankOpenOnce 這一次
     const skyCalls = !!(d.skyOpensBank && d.skyOpensBank()) && d.nowMs() >= (Number(BANK.start_profile) || 0);   // 星空模組在 start_profile 之後才開始（那時才呼叫 bankOpen）
-    if (!skyCalls) {
-      if (!window.__bankOpenOnce) window.__bankOpenOnce = call('bankOpen', {}).catch(() => null);
+    // 6.7 省錢 B：這個身分今天在這台裝置已經成功開過就不再呼叫（bank-day.js）；成功才記
+    if (!skyCalls && !openedToday(d.session.meId, d.nowMs())) {
+      if (!window.__bankOpenOnce) window.__bankOpenOnce = call('bankOpen', {}).then((r) => { markOpened(d.session.meId, d.nowMs()); return r; }).catch(() => null);
     }
     fx.setStatic(String((d.prefs() || {}).fx_static || '') === '1');
     fx.start();
