@@ -264,52 +264,147 @@
 /* ---------- 10. 留言光效（卡片本身帶的光）.lx ---------- */
 /* 用法（shop/fx.js 加）：<div class="message-card card lx lx-firefly [lx-live|lx-enter]"> <span class="lx-layer"><i></i>×N</span><span class="lx-ic" role="img" aria-label="螢火光效"></span> …
    靜態光框永遠在；lx-enter＝進場一次（≤1.5 秒）；lx-live＝頭 7 天的低強度循環。lx-layer 一律 overflow:hidden、圓角跟卡片，粒子不會飛出卡片。 */
-.lx { --lx-c: var(--lx-gold-line); --lx-g: var(--lx-gold-glow); box-shadow: var(--sh-2), 0 0 0 1.5px var(--lx-c), 0 0 6px 1px var(--lx-g) !important; }
-.lx.lx-snow { --lx-c: var(--lx-snow-line); --lx-g: var(--lx-snow-glow); }
-.lx .card-to, .lx .to { padding-right: calc(22px * var(--s, 1)); }
 .card[class*="t-r-"].lx .lx-ic { right: calc(58px * var(--s, 1)); }   /* 等級獎勵模板右上角有等級鑽 */
+/* ==========================================================================
+   留言光效 v2（美術總監 12-15）——「靜態就要有身分，動態是加分」
+   - （這份是 fx-v2.css 把 lx2 換成 lx 的正式版，已拿掉設計稿專用的 .rm-demo。）
+   - 接到正式站：取代 shop.css 第 10 節的
+     螢火／流光／雪光規則與第 17 節的 .pv-frame 規則（v2 靜態本身就好看，不需要「靜態幀」）。
+     冬夜小燈（frost v3）不變，照舊用 shop.css 的規則。
+   - 所有尺寸都乘 var(--s)（卡片縮放），並用 max() 設最小值：小舖縮圖（--s≈.56）也看得出來。
+   - 動畫只動 transform（translate／rotate）與 opacity；靜態部分畫一次就不再重畫。
+   ========================================================================== */
+
+/* ---------- 0. 共用：卡片光框、圖層、角落小圖示 ---------- */
+.lx {
+  --k: var(--s, 1);
+  --ring-hi: #fff3d1;                 /* 內圈亮線 */
+  --ring: rgba(233,158,28,.95);       /* 外圈主色 */
+  --glow: rgba(255,184,56,.55);       /* 外光暈 */
+  box-shadow: var(--sh-2),
+    0 0 0 max(1px, calc(2px * var(--k))) var(--ring-hi),
+    0 0 0 max(2.5px, calc(4px * var(--k))) var(--ring),
+    0 0 calc(22px * var(--k)) calc(5px * var(--k)) var(--glow) !important;
+}
+.lx .card-to, .lx .to { padding-right: calc(22px * var(--k)); }
 .card > .lx-layer, .lx-layer { position: absolute !important; inset: 0; z-index: 1 !important; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.card > .lx-ic, .lx-ic { position: absolute !important; top: calc(7px * var(--s, 1)); right: calc(7px * var(--s, 1)); z-index: 3 !important; width: calc(18px * var(--s, 1)); height: calc(18px * var(--s, 1)); min-width: 14px; min-height: 14px;
-  border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.06); pointer-events: none; }
+.card > .lx-ic, .lx-ic { position: absolute !important; top: calc(7px * var(--k)); right: calc(7px * var(--k)); z-index: 3 !important; width: calc(18px * var(--k)); height: calc(18px * var(--k)); min-width: 14px; min-height: 14px;
+  border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1px rgba(184,120,20,.35); pointer-events: none; }
 .lx-ic svg { width: 66%; height: 66%; }
-.lx-off .lx-layer { display: none; }   /* 後台停用的款式：只剩光框 */
-/* 螢火：4 隻小螢火蟲在卡片裡慢慢飛 */
-.lx-firefly .lx-layer i { position: absolute; width: 6px; height: 6px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, #fff6c8 0 30%, #ffc24a 55%, rgba(255,194,74,0) 75%); box-shadow: 0 0 6px 2px rgba(255,194,74,.5); }
-.lx-firefly .lx-layer i:nth-child(1) { left: 12%; top: 70%; } .lx-firefly .lx-layer i:nth-child(2) { left: 78%; top: 22%; }
-.lx-firefly .lx-layer i:nth-child(3) { left: 55%; top: 80%; } .lx-firefly .lx-layer i:nth-child(4) { left: 30%; top: 30%; }
-.lx-firefly.lx-live .lx-layer i { animation: lxFly 7s ease-in-out infinite; }
-.lx-firefly.lx-live .lx-layer i:nth-child(2) { animation-duration: 8.5s; animation-delay: -2s; }
-.lx-firefly.lx-live .lx-layer i:nth-child(3) { animation-duration: 6.4s; animation-delay: -4s; }
-.lx-firefly.lx-live .lx-layer i:nth-child(4) { animation-duration: 9s; animation-delay: -1s; }
-.lx-firefly.lx-enter .lx-layer i { animation: lxFlyIn 1.4s var(--ease-out, ease) both; }
-@keyframes lxFly { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .9; } 50% { opacity: .5; transform: translate(18px, -14px); } 80% { opacity: .9; transform: translate(-10px, -24px); } 100% { opacity: 0; transform: translate(4px, -34px); } }
-@keyframes lxFlyIn { 0% { opacity: 0; transform: translate(-20px, 20px) scale(.5); } 50% { opacity: 1; } 100% { opacity: .7; transform: none; } }
-/* 流光：一道光沿著邊框走一圈（@property 讓角度可以動） */
-@property --lx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.lx-stream .lx-layer::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; opacity: 0;
-  background: conic-gradient(from var(--lx-a), transparent 0 78%, rgba(255,227,154,.2) 84%, #ffe39a 90%, #fff6d0 92%, transparent 96%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.lx-stream.lx-live .lx-layer::before { animation: lxStream 8s linear infinite; }      /* 前 2 秒走一圈，後 6 秒休息 */
-.lx-stream.lx-enter .lx-layer::before { animation: lxStreamOnce 1.5s ease-in-out 1 both; }
-@keyframes lxStream { 0% { --lx-a: 0deg; opacity: 0; } 3% { opacity: 1; } 25% { --lx-a: 360deg; opacity: 1; } 28%, 100% { --lx-a: 360deg; opacity: 0; } }
-@keyframes lxStreamOnce { 0% { --lx-a: 0deg; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { --lx-a: 360deg; opacity: 0; } }
-/* 雪光（冬季）：細雪在卡片裡緩緩落下 */
-.lx-snow .lx-layer i { position: absolute; top: -8px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(200,225,255,.9); opacity: 0; }
-.lx-snow .lx-layer i:nth-child(1) { left: 14%; } .lx-snow .lx-layer i:nth-child(2) { left: 36%; width: 3px; height: 3px; } .lx-snow .lx-layer i:nth-child(3) { left: 58%; }
-.lx-snow .lx-layer i:nth-child(4) { left: 74%; width: 3px; height: 3px; } .lx-snow .lx-layer i:nth-child(5) { left: 90%; }
-.lx-snow.lx-live .lx-layer i { animation: lxSnow 9s linear infinite; }
-.lx-snow.lx-live .lx-layer i:nth-child(2) { animation-duration: 11s; animation-delay: -3s; } .lx-snow.lx-live .lx-layer i:nth-child(3) { animation-duration: 8s; animation-delay: -6s; }
-.lx-snow.lx-live .lx-layer i:nth-child(4) { animation-duration: 12s; animation-delay: -1s; } .lx-snow.lx-live .lx-layer i:nth-child(5) { animation-duration: 10s; animation-delay: -5s; }
-.lx-snow.lx-enter .lx-layer i { animation: lxSnow 1.5s ease-out 1 both; }
-@keyframes lxSnow { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: .9; } 90% { opacity: .9; } 100% { opacity: 0; transform: translate(-8px, 220px); } }
+.lx-ic.is-cool { background: rgba(240,246,255,.95); box-shadow: 0 0 0 1px rgba(98,150,220,.55); }
+.lx-off .lx-layer, .lx-off .lx-cap { display: none; }   /* 後台停用的款式：只剩光框 */
+
+/* ---------- 1. 螢火 firefly：暖金雙框＋角落燈暈＋6 隻「停著也在發光」的螢火 ----------
+   靜態：6 隻螢火停在卡片邊緣（避開正中間的字），每隻有亮芯＋琥珀色光圈，直徑 26px×縮放（最小 16px）。
+   動態：每隻沿自己的小路線慢飛（6～9 秒來回）＋呼吸光（2.6～3.6 秒一次，遠低於每秒 3 次）。
+   進場：6 隻從左下角依序飛到定位（1.4 秒），卡片內緣暖光亮一下再退。 */
+.lx-firefly .lx-layer::before { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(75% 65% at 0% 100%, rgba(255,190,72,.30), transparent 70%), radial-gradient(55% 50% at 100% 0%, rgba(255,210,110,.20), transparent 70%); }
+.lx-firefly .lx-layer::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  box-shadow: inset 0 0 0 max(1px, calc(2px * var(--k))) rgba(255,236,180,.95), inset 0 0 calc(28px * var(--k)) rgba(255,196,84,.75); }
+.lx-firefly .lx-layer i { --z: max(20px, calc(40px * var(--k))); position: absolute; left: var(--x); top: var(--y); width: var(--z); height: var(--z); margin: calc(var(--z) / -2) 0 0 calc(var(--z) / -2);
+  border-radius: 50%; opacity: var(--o, .95);
+  background: radial-gradient(circle, #fffdf0 0 7%, #ffe27a 12%, #f7b02a 19%, rgba(244,160,24,.6) 27%, rgba(255,176,46,.28) 40%, rgba(255,190,70,.1) 56%, transparent 70%); }
+.lx-firefly .lx-layer i:nth-child(1) { --x: 8%;  --y: 80%; --o: .95; --d: 7s;   --b: 3s;   --dl: 0s;  --dx1: 16px;  --dy1: -12px; --dx2: 26px;  --dy2: -26px; }
+.lx-firefly .lx-layer i:nth-child(2) { --x: 98%; --y: 50%; --o: .95; --d: 8.4s; --b: 3.4s; --dl: -2s; --dx1: -14px; --dy1: 10px;  --dx2: -24px; --dy2: -8px; }
+.lx-firefly .lx-layer i:nth-child(3) { --x: 56%; --y: 92%; --o: .85; --d: 6.4s; --b: 2.8s; --dl: -4s; --dx1: 12px;  --dy1: -14px; --dx2: -8px;  --dy2: -22px; }
+.lx-firefly .lx-layer i:nth-child(4) { --x: 34%; --y: 8%;  --o: .75; --d: 9s;   --b: 3.6s; --dl: -1s; --dx1: 18px;  --dy1: 6px;   --dx2: 30px;  --dy2: -2px; }
+.lx-firefly .lx-layer i:nth-child(5) { --x: 82%; --y: 74%; --o: .7;  --d: 7.6s; --b: 2.6s; --dl: -3s; --dx1: -10px; --dy1: -16px; --dx2: -22px; --dy2: -6px; }
+.lx-firefly .lx-layer i:nth-child(6) { --x: 2%;  --y: 50%; --o: .6;  --d: 8.8s; --b: 3.2s; --dl: -5s; --dx1: 12px;  --dy1: -10px; --dx2: 6px;   --dy2: -24px; }
+.lx-firefly.lx-live .lx-layer i { animation: v2Drift var(--d) ease-in-out var(--dl) infinite alternate, v2Breathe var(--b) ease-in-out var(--dl) infinite; }
+.lx-firefly.lx-enter .lx-layer i { animation: v2FlyIn 1.4s cubic-bezier(.2,.7,.3,1) both; }
+.lx-firefly.lx-enter .lx-layer i:nth-child(2) { animation-delay: .08s; } .lx-firefly.lx-enter .lx-layer i:nth-child(3) { animation-delay: .16s; }
+.lx-firefly.lx-enter .lx-layer i:nth-child(4) { animation-delay: .24s; } .lx-firefly.lx-enter .lx-layer i:nth-child(5) { animation-delay: .32s; } .lx-firefly.lx-enter .lx-layer i:nth-child(6) { animation-delay: .4s; }
+.lx-firefly.lx-enter .lx-layer::after { animation: v2Warm 1.4s ease-out both; }
+@keyframes v2Drift {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(calc(var(--dx1) * var(--k)), calc(var(--dy1) * var(--k))); }
+  100% { transform: translate(calc(var(--dx2) * var(--k)), calc(var(--dy2) * var(--k))); }
+}
+@keyframes v2Breathe { 0%, 100% { opacity: calc(var(--o) * .5); } 50% { opacity: var(--o); } }
+@keyframes v2FlyIn { 0% { opacity: 0; transform: translate(calc(-70px * var(--k)), calc(50px * var(--k))) scale(.3); } 55% { opacity: 1; } 100% { opacity: var(--o); transform: none; } }
+@keyframes v2Warm { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- 2. 流光 stream：金箔邊＋一顆會繞圈的光頭 ----------
+   靜態：卡片內緣一圈 3.5px 金箔邊（淡金底），光頭停在左上角、尾巴沿左邊往下拖；外面一圈暖光暈。
+   動態：光頭繞卡片一圈 3.6 秒，停 2.4 秒（6 秒一輪）；停的位置＝靜態位置，接得起來。
+   做法：每個 <i> 是用 mask 挖空的環（內緣一圈），裡面的 ::before 是一張大的 conic 漸層，轉的是 rotate（合成層動畫，不重畫）。
+   <i>1＝寬 11px 的柔光尾（低透明），<i>2＝3.5px 的實邊＋光頭。 */
+.lx.lx-stream { --ring-hi: rgba(255,246,220,.95); --ring: rgba(226,160,40,.7); --glow: rgba(255,190,70,.5);
+  box-shadow: var(--sh-2), 0 0 calc(20px * var(--k)) calc(4px * var(--k)) var(--glow) !important; }
+.lx-stream .lx-layer { --a0: -40deg; }
+.lx-stream .lx-layer i { position: absolute; inset: 0; border-radius: inherit; padding: var(--pw);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lx-stream .lx-layer i::before { content: ''; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; translate: -50% -50%; rotate: var(--a0); background: var(--cg); }
+.lx-stream .lx-layer i:nth-child(1) { --pw: max(5px, calc(11px * var(--k)));
+  --cg: conic-gradient(from 0deg, transparent 0 250deg, rgba(255,196,80,.12) 280deg, rgba(255,180,50,.42) 330deg, rgba(255,200,90,.75) 350deg, rgba(255,236,170,.6) 355deg, transparent 360deg); }
+.lx-stream .lx-layer i:nth-child(2) { --pw: max(2px, calc(3.5px * var(--k)));
+  --cg: conic-gradient(from 0deg, rgba(226,166,58,.6) 0 226deg, rgba(246,188,76,.8) 284deg, #f2a114 326deg, #e08400 344deg, #fff3c8 351deg, #ffcf4a 356deg, rgba(226,166,58,.6) 360deg); }
+.lx-stream.lx-live .lx-layer i::before { animation: v2Orbit 6s cubic-bezier(.45,.05,.4,.95) infinite; }
+.lx-stream.lx-enter .lx-layer i::before { animation: v2OrbitIn 1.5s cubic-bezier(.3,.6,.3,1) both; }
+.lx-stream.lx-enter .lx-layer i { animation: v2Fade 1.5s ease-out both; }
+@keyframes v2Orbit { 0% { rotate: var(--a0); } 60%, 100% { rotate: calc(var(--a0) + 360deg); } }
+@keyframes v2OrbitIn { 0% { rotate: calc(var(--a0) - 360deg); } 100% { rotate: var(--a0); } }
+@keyframes v2Fade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }
+
+/* ---------- 3. 雪光 snow（季節款）：銀藍框＋卡片頂上的一層積雪＋8 片雪 ----------
+   和免費的冬夜小燈（深藍冰框＋四角冰晶、不會動）分開：雪光＝「卡片上真的在下雪」。
+   靜態：頂邊積雪（白色雪堆、略超出卡片上緣）＋8 片雪停在半空（白芯藍邊，白卡、深色卡都看得到）。
+   動態：雪片從上往下飄（7～11 秒一趟），每片左右輕擺；起點用負延遲對齊靜態位置。
+   做法：每個 <i> 是一條和卡片等高的直欄，translateY 的 % 就是卡片高度；雪片畫在 ::before。 */
+.lx.lx-snow { --ring-hi: rgba(255,255,255,.98); --ring: rgba(132,176,236,.95); --glow: rgba(175,210,255,.7); }
+.lx-snow .lx-layer::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(205,226,255,.14), transparent 22%); }   /* 深色卡上 To: 字的對比要 ≥4.5（.45 會掉到 2.6） */
+.lx-snow .lx-layer i { --z: max(7px, calc(var(--zz, 12px) * var(--k))); position: absolute; left: var(--x); top: 0; height: 100%; width: var(--z); transform: translateY(var(--y)); }
+.lx-snow .lx-layer i::before { content: ''; position: absolute; left: 0; top: calc(var(--z) / -2); width: var(--z); height: var(--z); }
+.lx-snow .lx-layer i:nth-child(odd)::before { background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10' stroke='%235b8fd6' stroke-width='4.4'/%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10' stroke='%23fff' stroke-width='2.2'/%3E%3C/g%3E%3C/svg%3E"); }
+.lx-snow .lx-layer i:nth-child(even)::before { border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, #a9c8f2 46%, rgba(120,165,230,.45) 58%, transparent 72%); }
+.lx-snow .lx-layer i:nth-child(1) { --x: 1.5%; --y: 52%; --zz: 13px; --d: 9s; --dl: -4.66s; }
+.lx-snow .lx-layer i:nth-child(2) { --x: 56%; --y: 6%; --zz: 11px; --d: 8s; --dl: -0.86s; }
+.lx-snow .lx-layer i:nth-child(3) { --x: 40%; --y: 9%; --zz: 15px; --d: 10s;  --dl: -1.34s; }
+.lx-snow .lx-layer i:nth-child(4) { --x: 60%; --y: 88%; --zz: 10px;  --d: 7.4s; --dl: -6.21s; }
+.lx-snow .lx-layer i:nth-child(5) { --x: 80%; --y: 6%; --zz: 15px; --d: 11s; --dl: -1.18s; }
+.lx-snow .lx-layer i:nth-child(6) { --x: 96%; --y: 62%; --zz: 11px;  --d: 8.6s; --dl: -5.22s; }
+.lx-snow .lx-layer i:nth-child(7) { --x: 86%; --y: 90%; --zz: 16px; --d: 9.6s; --dl: -8.23s; }
+.lx-snow .lx-layer i:nth-child(8) { --x: 3%; --y: 74%; --zz: 10px;  --d: 7.8s; --dl: -5.57s; }
+.lx-snow.lx-live .lx-layer i { animation: v2Fall var(--d) linear var(--dl) infinite; }
+.lx-snow.lx-live .lx-layer i::before { animation: v2Sway calc(var(--d) / 2.6) ease-in-out var(--dl) infinite alternate; }
+.lx-snow.lx-enter .lx-layer i { animation: v2SnowIn 1.5s ease-out both; }
+.lx-snow.lx-enter .lx-cap { animation: v2CapIn 1.2s cubic-bezier(.3,.7,.3,1) both; }
+@keyframes v2Fall { 0% { transform: translateY(-6%); opacity: 0; } 6% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translateY(106%); opacity: 0; } }
+@keyframes v2Sway { 0% { translate: calc(-5px * var(--k)) 0; } 100% { translate: calc(5px * var(--k)) 0; } }
+@keyframes v2SnowIn { 0% { transform: translateY(calc(var(--y) - 18%)); opacity: 0; } 100% { transform: translateY(var(--y)); opacity: 1; } }
+@keyframes v2CapIn { 0% { transform: translateY(calc(-6px * var(--k))); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 頂邊積雪：放在 .lx-layer 外面（layer 會裁切），蓋在上緣、往上凸約 8px×縮放；壓到的是卡片上方留白，不壓字 */
+.card > .lx-cap, .lx-cap { position: absolute !important; z-index: 3 !important; left: 7%; right: 7%; top: calc(-11px * var(--k)); height: max(11px, calc(22px * var(--k))); pointer-events: none;
+  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.62' stop-color='%23fbfdff'/%3E%3Cstop offset='1' stop-color='%23d6e6fb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 24C0 18 4 13 12 13 15 6 28 4 36 9 42 1 60 0 68 7 76 2 90 2 96 9 104 3 120 2 128 8 136 2 152 3 158 10 166 5 182 6 186 12 194 12 200 18 198 24Z' fill='url(%23a)'/%3E%3Cpath d='M16 11C20 8 26 7 30 9M72 6C78 4 84 4 88 6M134 6C140 4 146 5 150 7' stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 calc(1px * var(--k)) calc(1.2px * var(--k)) rgba(60,105,180,.55)) drop-shadow(0 0 calc(5px * var(--k)) rgba(190,220,255,.8)); }
+
+/* will-change 只給「正在動」的卡（靜態卡不多開合成層，牆上光效卡多時省記憶體） */
+.lx-live .lx-layer i, .lx-live.lx-stream .lx-layer i::before { will-change: transform, opacity; }
+.lx-live.lx-stream .lx-layer i::before { will-change: rotate; }
+
+/* ---------- 4. 不動的時候（減少動態、只看靜態、後台全站改靜態）：只拿掉動畫，靜態樣子全部留著 ----------
+   v1 是整層 display:none（只剩細線），v2 改成只停動畫。 */
+@media (prefers-reduced-motion: reduce) { .lx .lx-layer, .lx .lx-layer *, .lx .lx-layer::before, .lx .lx-layer::after, .lx .lx-layer *::before, .lx .lx-cap { animation: none !important; } }
+body.lx-rm .lx :is(.lx-layer, .lx-layer *, .lx-cap), body.lx-rm .lx .lx-layer *::before, body.lx-rm .lx .lx-layer::after,
+body.lx-static .lx :is(.lx-layer, .lx-layer *, .lx-cap), body.lx-static .lx .lx-layer *::before, body.lx-static .lx .lx-layer::after,
+body.lx-off-anim .lx :is(.lx-layer, .lx-layer *, .lx-cap), body.lx-off-anim .lx .lx-layer *::before, body.lx-off-anim .lx .lx-layer::after { animation: none !important; }
+
+/* ---------- 5. 小舖：縮圖自己會動（看得到才播）＋「看動態」提示 ----------
+   shop-ui 用 IntersectionObserver：光效商品的縮圖捲進畫面就加 .lx-live，捲出去就拿掉；小舖開著時牆面動畫暫停（被蓋住了）。 */
+.pv-play { position: absolute; right: 8px; bottom: 7px; z-index: 5; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 7px; border-radius: 999px;
+  background: #3a2410; color: #fff8ec; font: 700 12px var(--font); white-space: nowrap; box-shadow: 0 2px 6px -2px rgba(58,36,16,.5); }
+.pv-play::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent #ffc24a; }
+/* 光效商品的縮圖底：比一般縮圖再深一階的暖色（仍是牆面色系，不用黑底，避免「店裡好看、牆上不像」） */
+.pc-item .th.is-fx { background: radial-gradient(85% 95% at 50% 25%, #fbe9d8, #efcdb8); }
+/* 次數包的「×5」：v2 縮圖右下角放了「看動態」，×5 移到卡片左上角 */
+.pc-item .th.is-fx .sh-pack .sh-cnt { right: auto; bottom: auto; left: -8px; top: -8px; z-index: 6; }
 /* 清單列：只有靜態小圖示（不動） */
 .lx-li { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff7e0; box-shadow: inset 0 0 0 1px rgba(232,160,32,.5); vertical-align: middle; }
 .lx-li svg { width: 12px; height: 12px; }
 .lx-li.is-snow { background: #eef5ff; box-shadow: inset 0 0 0 1px rgba(140,180,235,.7); }
 /* 減少動態、只看靜態（body.lx-static）、後台全站改靜態（body.lx-off-anim）：一律只有靜態光框 */
-@media (prefers-reduced-motion: reduce) { .lx .lx-layer { display: none; } .xf.is-bob, .xf.is-bob .tail, .ent .glow, .pack .box, .pack .ribbon, .pack i, .bt.is-catch svg { animation: none !important; } .pack .ribbon { stroke-dashoffset: 0; } .pack i { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(-50px); } }
-body.lx-rm .lx .lx-layer, body.lx-static .lx .lx-layer, body.lx-off-anim .lx .lx-layer { display: none; }
+@media (prefers-reduced-motion: reduce) { .xf.is-bob, .xf.is-bob .tail, .ent .glow, .pack .box, .pack .ribbon, .pack i, .bt.is-catch svg { animation: none !important; } .pack .ribbon { stroke-dashoffset: 0; } .pack i { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(-50px); } }
 body.lx-rm .xf.is-bob, body.lx-rm .xf.is-bob .tail, body.lx-rm .ent .glow { animation: none; }
 
 /* ---------- 11. 自己的頭像選單：顯示設定 ---------- */
@@ -405,7 +500,6 @@ body.lx-rm .xf.is-bob, body.lx-rm .xf.is-bob .tail, body.lx-rm .ent .glow { anim
 .sh-mini .ln { height: 5px; margin-top: 5px; border-radius: 3px; background: currentColor; opacity: .22; }
 .sh-mini .ln.s { width: 60%; }
 .sh-mini .lx-ic { width: 13px; height: 13px; min-width: 0; min-height: 0; top: 5px; right: 5px; } .sh-mini .lx-ic svg { width: 9px; height: 9px; }
-.sh-mini.lx { box-shadow: 0 6px 14px -8px rgba(80,40,10,.45), 0 0 0 1.5px var(--lx-c), 0 0 6px 1px var(--lx-g) !important; }
 .sh-pack { position: relative; }
 .sh-pack .sh-cnt { position: absolute; right: -10px; bottom: -8px; padding: 2px 8px; border-radius: 999px; background: #3a2410; color: #fff; font: 800 12px var(--font); }
 .sh-pack .sh-lampmark { position: absolute; right: 8px; bottom: 8px; }
@@ -469,7 +563,8 @@ body.lx-rm .lx-frost.lx-enter .lx-layer i, body.lx-static .lx-frost.lx-enter .lx
 .lxp-opt .ck { width: 18px; height: 18px; color: #c9184a; }
 @media (max-width: 767px) { .lxp { left: 8px !important; right: 8px !important; width: auto; } }
 /* 放大卡開著時 body.is-paused 會暫停所有動畫；放大的那張光效卡要照常播（設計規格 12.2：打開時進場，之後循環） */
-body.is-paused .message-card.focused.lx .lx-layer, body.is-paused .message-card.focused.lx .lx-layer *, body.is-paused .message-card.focused.lx .lx-layer::before, body.is-paused .message-card.focused.lx .lx-layer::after { animation-play-state: running !important; }
+body.is-paused .message-card.focused.lx .lx-layer, body.is-paused .message-card.focused.lx .lx-layer *, body.is-paused .message-card.focused.lx .lx-layer::before, body.is-paused .message-card.focused.lx .lx-layer::after,
+body.is-paused .message-card.focused.lx .lx-layer *::before, body.is-paused .message-card.focused.lx .lx-layer *::after, body.is-paused .message-card.focused.lx > .lx-cap { animation-play-state: running !important; }   /* 6.7.4 補：流光 v2 的跑光畫在 i::before、雪光積雪 .lx-cap */
 /* 小舖、到期提醒、選光效開著時也不要被暫停（app.js 有時會因為別的視窗把 body 設成 is-paused） */
 body.is-paused .sh-overlay, body.is-paused .sh-overlay *, body.is-paused .sh-overlay *::before, body.is-paused .sh-overlay *::after, body.is-paused .exp-card * { animation-play-state: running !important; }
 @keyframes shRow { to { opacity: 1; } }
@@ -565,21 +660,7 @@ body:has(.lxp, .pc-overlay, #themePicker:not([hidden]), .sh-overlay) .exp-card {
 .pv-c.card:not(.focused) .card-text { -webkit-line-clamp: var(--ln, 2) !important; }
 .pv-c .card-to { white-space: nowrap !important; }
 .pv-c .author span { white-space: nowrap !important; overflow: hidden !important; }
-/* 光效「靜態幀」：粒子停在一個好看的位置（不動，減少動態時也照樣顯示這一格） */
-.pv-frame .lx-layer { display: block !important; }
-.pv-frame.lx-firefly .lx-layer i { animation: none !important; opacity: .95; }
-.pv-frame.lx-firefly .lx-layer i:nth-child(1) { transform: translate(10px, -8px); } .pv-frame.lx-firefly .lx-layer i:nth-child(2) { transform: translate(-6px, 6px); opacity: .75; }
-.pv-frame.lx-firefly .lx-layer i:nth-child(3) { transform: translate(-14px, -18px); } .pv-frame.lx-firefly .lx-layer i:nth-child(4) { transform: translate(6px, 2px); opacity: .6; }
-.pv-frame.lx-stream .lx-layer::before { animation: none !important; opacity: 1; --lx-a: 205deg; }
-.pv-frame.lx-snow .lx-layer i { animation: none !important; opacity: .9; }
-.pv-frame.lx-snow .lx-layer i:nth-child(1) { transform: translateY(26px); } .pv-frame.lx-snow .lx-layer i:nth-child(2) { transform: translateY(58px); }
-.pv-frame.lx-snow .lx-layer i:nth-child(3) { transform: translateY(14px); } .pv-frame.lx-snow .lx-layer i:nth-child(4) { transform: translateY(70px); } .pv-frame.lx-snow .lx-layer i:nth-child(5) { transform: translateY(40px); }
-/* 商品格子 hover／focus 時，光效播放（減少動態時不播） */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  body:not(.lx-rm) .pc-item:is(:hover, :focus-visible) .pv-frame.lx-firefly .lx-layer i { animation: lxFly 7s ease-in-out infinite !important; }
-  body:not(.lx-rm) .pc-item:is(:hover, :focus-visible) .pv-frame.lx-stream .lx-layer::before { animation: lxStream 8s linear -0.2s infinite !important; }
-  body:not(.lx-rm) .pc-item:is(:hover, :focus-visible) .pv-frame.lx-snow .lx-layer i { animation: lxSnow 9s linear infinite !important; }
-}
+/* 6.7.4 光效 v2：原「靜態幀」（.pv-frame）與滑過才播放的規則已刪；v2 靜態本身就好看，店面縮圖改由 shop-ui.js 依可見度輪流加 .lx-live（見第 10 節 v2 第 5 段） */
 
 /* 光印、節日小物（卡片角落） */
 .pv-seal { position: absolute; right: calc(62px * var(--s)); bottom: calc(-14px * var(--s)); z-index: 4 !important; width: calc(40px * var(--s)); height: calc(40px * var(--s)); border-radius: 50%; display: grid; place-items: center; text-align: center;
@@ -879,3 +960,29 @@ body.lx-rm .pv-cmp i::after { transition: none; }
 @media (max-width: 380px) { .sh-tabs { gap: 0; padding: 0 4px; } .sh-tab { padding: 0 9px; gap: 4px; } }
 @media (max-width: 380px) { .sh-head .right { right: 56px; gap: 4px; } .sh-head .bt { padding: 0 8px 0 4px; gap: 2px; } .pv-help { width: 38px; height: 38px; } .sh-x { right: 8px; } .pre-pb { padding: 0 8px 0 4px; gap: 4px; } }
 @media (max-width: 380px) { .pre-pb .t b em { display: none; } }
+
+/* ==========================================================================
+   18. 6.7.4 光效 v2：小舖縮圖尺寸、詳情「比比看」與「再看一次」（美術總監 design/光效v2/mockup.src.html 的 .pc-item .th.is-fx／.stage-wall／.replay）
+   ========================================================================== */
+.pv-replay { position: absolute; right: 12px; bottom: 12px; z-index: 8; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(120,60,20,.2); background: rgba(255,255,255,.9); color: var(--sh-ink); font: 700 13px var(--font); cursor: pointer; }
+.pv-replay::before { content: ''; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent #c9184a; }
+.pv-replay:hover { background: #fff; }
+.pv-replay:focus-visible { outline: 3px solid #9f1239; outline-offset: 2px; }
+.pd-stage.is-wall { padding-top: 40px; padding-bottom: 52px; }
+.stage-wall { position: relative; width: 100%; max-width: 360px; height: 286px; }
+.stage-wall .slot { position: absolute; }
+.stage-wall .slot.is-on { z-index: 2; }
+.stage-wall .flag { position: absolute; z-index: 9; padding: 2px 9px; border-radius: 999px; font: 800 12px var(--font); white-space: nowrap; pointer-events: none; }
+.stage-wall .flag.no { background: rgba(255,255,255,.92); color: #5b4a3e; box-shadow: 0 0 0 1px rgba(120,60,20,.15); }
+.stage-wall .flag.on { background: #3a2410; color: #ffd98a; }
+.stage-wall .dim { opacity: .92; }
+@media (max-width: 767px) {
+  .pc-item .th.is-fx { height: 128px; }
+  .pc-item .th.is-fx > .pv-c, .pc-item .th.is-fx > .sh-pack { margin-top: -12px; }
+}
+/* 次數包已在抽屜裡：左上角是「在抽屜裡」標籤，×5 改放卡片右緣中間（不和標籤、右上光效小圖示、右下「看動態」撞在一起） */
+.pc-item .th.is-fx:has(.own) .sh-pack .sh-cnt { left: auto; top: 50%; right: -10px; transform: translateY(-50%); }
+/* 預覽說明句較長（6.7.4「停著的樣子：…」）：沒有「示範」標籤時用滿寬，換行時兩行平均，不留一個字在第二行 */
+.pd-stage.pv-st .cap { text-wrap: balance; line-height: 1.45; }
+.pd-stage.pv-st:not(:has(.demo)) .cap { right: 14px; }

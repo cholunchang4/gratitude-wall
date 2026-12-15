@@ -227,7 +227,8 @@ export function createShopUI(o) {
     const ov = doc.createElement('div');
     ov.className = 'sh-overlay is-shop';
     ov.innerHTML = '<section class="sh-box" role="dialog" aria-modal="true" aria-labelledby="shT"></section>';
-    const layer = pushLayer(ov, () => { clearTimeout(st.welcomeT); st.first = false; paintEntry(); });
+    const layer = pushLayer(ov, () => { clearTimeout(st.welcomeT); st.first = false; stopThumbs(); if (o.fx && o.fx.hold) o.fx.hold(false); paintEntry(); });
+    if (o.fx && o.fx.hold) o.fx.hold(true);   // 6.7.4 小舖蓋住牆面：牆上光效先停，關店恢復
     ov.addEventListener('click', onShopClick);
     ov.addEventListener('mousedown', (e) => { if (e.target === ov) popLayer(layer); });
     renderShop();
@@ -268,6 +269,35 @@ export function createShopUI(o) {
     if (st.lastTab === st.tab) box.querySelector('.sh-body').scrollTop = scroll;
     st.lastTab = st.tab;
     box.querySelectorAll('.sh-mini.lx').forEach(m => { if (o.reducedMotion && o.reducedMotion()) m.classList.remove('lx-live'); });
+    startThumbs(box);
+  }
+  // ---------------------------------------------------------------- 6.7.4 光效 v2：店面光效縮圖自己會動
+  // 只在看得到（至少一半在畫面裡）時動；同時在動的張數沿用牆面名額 maxAnimFor（手機 2／桌機 4／≥2100 寬 6），每 8 秒換下一批。
+  // 只看靜態、減少動態、後台全站改靜態：不動（停在 v2 靜態）。小舖開著時牆面循環暫停（fx.hold），關店恢復。
+  const THUMB_MS = 8000;
+  function stopThumbs() {
+    if (st.thumbIo) { st.thumbIo.disconnect(); st.thumbIo = null; }
+    clearInterval(st.thumbTimer); st.thumbTimer = null; st.thumbPick = null;
+  }
+  function startThumbs(box) {
+    stopThumbs();
+    const win = doc.defaultView || window;
+    const cards = [...box.querySelectorAll('.pc-item .th.is-fx .pv-c.lx')];
+    const still = (o.reducedMotion && o.reducedMotion()) || (o.getStatic && o.getStatic()) || (o.fx && o.fx.noMotion) || !!(api.st.fx && api.st.fx.still);
+    if (!cards.length || still || typeof win.IntersectionObserver !== 'function') return;
+    const vis = new Set();
+    let turn = 0;
+    const pick = () => {
+      // 詳情開著時（手機是全螢幕、桌機蓋在上面）店面縮圖先停，總數不超過名額
+      const v = st.detail ? [] : cards.filter(c => vis.has(c) && c.isConnected);
+      const max = L.maxAnimFor(win.innerWidth, api.st.fx || L.FX_DEFAULT);
+      const on = new Set(v.length <= max ? v : Array.from({ length: max }, (_, i) => v[(turn * max + i) % v.length]));
+      cards.forEach(c => c.classList.toggle('lx-live', on.has(c)));
+    };
+    const io = new win.IntersectionObserver((es) => { es.forEach(e => (e.isIntersecting && e.intersectionRatio >= 0.5 ? vis.add(e.target) : vis.delete(e.target))); pick(); }, { threshold: [0, 0.5] });
+    cards.forEach(c => io.observe(c));
+    st.thumbIo = io; st.thumbPick = pick;
+    st.thumbTimer = setInterval(() => { if (!doc.hidden && shopLayer()) { turn++; pick(); } }, THUMB_MS);
   }
   function shelvesHtml() {
     const pre = isPreview();
@@ -313,8 +343,9 @@ export function createShopUI(o) {
     const aria = fmt(T.card.aria, { name: c.name, tag: c.tag, p: c.featured.p }) + (c.own === 'perm' ? T.card.ariaOwned : c.own ? T.card.ariaDrawer : '') + fmt(T.whereAria, { w: where });
     const isHl = !!st.rec && st.rec.key === c.key;
     const ctx = st.pctx || pctx();
+    const isFx = !!(c.featured && c.featured.ty === 'fx');   // 6.7.4 光效 v2：縮圖自己會動＋右下「看動態」（只是視覺提示，點了就是打開詳情）
     return `<li><button class="pc-item${c.own === 'perm' ? ' is-owned' : ''}${isHl ? ' is-hl' : ''}${isPreview() ? ' is-pre' : ''}" type="button" data-sh="item" data-key="${esc(c.key)}" aria-label="${esc(aria)}">`
-      + `<span class="th">${realThumb(c, ctx)}${c.own ? `<span class="own">${ic('check')}${esc(c.own === 'perm' ? T.card.owned : T.card.inDrawer)}</span>` : ''}${whereHtml(c.featured)}</span>`
+      + `<span class="th${isFx ? ' is-fx' : ''}">${realThumb(c, ctx)}${c.own ? `<span class="own">${ic('check')}${esc(c.own === 'perm' ? T.card.owned : T.card.inDrawer)}</span>` : ''}${whereHtml(c.featured)}${isFx ? `<span class="pv-play" aria-hidden="true">${esc(T.card.play)}</span>` : ''}</span>`
       + `<span class="meta"><h4>${esc(c.name)}</h4><span class="sh-chip${c.featured.k === 'perm' ? ' is-perm' : ''}">${typeIcon(c.featured)}${esc(c.tag)}</span>`
       + (c.note ? `<span class="note">${esc(c.note)}</span>` : '') + (c.low ? `<span class="low">${esc(T.card.lowStock)}</span>` : '')
       + `<span class="row">${price}${short}</span></span></button></li>`;
@@ -412,7 +443,7 @@ export function createShopUI(o) {
     const c = findCard(key); if (!c) return;
     if (st.detail) popLayer(st.detail.layer, { silent: true });
     const ov = doc.createElement('div'); ov.className = 'sh-overlay is-detail';
-    const layer = pushLayer(ov, () => { st.detail = null; });
+    const layer = pushLayer(ov, () => { st.detail = null; if (st.thumbPick) st.thumbPick(); });
     const own = isPreview() || c.later ? { perm: false } : L.invState(inv()[c.g], now());
     const offers = c.ticket ? c.offers : c.all;
     const pick = offers.find(x => x.sku === sku) || (own.perm ? offers.find(x => x.k === 'perm') : null) || c.featured;
@@ -420,6 +451,7 @@ export function createShopUI(o) {
     const worn = activeEquip((api.st.equip || {})[o.meId], now()).tt;
     const views = VIEWS[c.ty] || ['card'];
     st.detail = { layer, key, card: c, sku: pick.sku, view: views[0], err, cmp: false, tt: worn && worn.g === c.g ? worn.i : 0, seal: 0 };
+    if (st.thumbPick) st.thumbPick();
     ov.addEventListener('click', onDetailClick);
     ov.addEventListener('change', (e) => { const r = e.target.closest('input[name="pdo"]'); if (r) { st.detail.sku = r.value; st.detail.err = ''; renderDetail(); const n = ov.querySelector(`input[value="${r.value}"]`); if (n) n.focus(); } });
     ov.addEventListener('keydown', onChipKey);
@@ -442,7 +474,10 @@ export function createShopUI(o) {
     const view = views.includes(d.view) ? d.view : views[0];
     const seg = views.length > 1 ? `<div class="seg" role="group" aria-label="${esc(T.detail.previewAria)}">${views.map(v => `<button type="button" data-pd="view" data-v="${v}" aria-pressed="${view === v}">${esc(viewLabel(it.ty, v))}</button>`).join('')}</div>` : '';
     const cmpBtn = CMP_TY.has(it.ty) ? `<button class="pv-cmp" type="button" data-pd="cmp" aria-pressed="${!!d.cmp}"><i aria-hidden="true"></i>${esc(T.cmp.btn)}</button>` : '';
-    const stage = `<div class="pd-stage pv-st">${previewStage(it, view, d, ctx)}${ctx.demo ? `<span class="demo">${esc(T.detail.demoTag)}</span>` : ''}<span class="cap">${esc(capOf(it.ty, view))}</span></div>`;
+    // 6.7.4 光效「牆上會動」「比比看」：右下「再看一次」（減少動態、只看靜態、全站靜態時不放，因為不會播）
+    const canReplay = it.ty === 'fx' && (view === 'live' || view === 'wall') && !(o.reducedMotion && o.reducedMotion()) && !(o.getStatic && o.getStatic()) && !(o.fx && o.fx.noMotion);
+    const replayBtn = canReplay ? `<button class="pv-replay" type="button" data-pd="replay">${esc(T.detail.replay)}</button>` : '';
+    const stage = `<div class="pd-stage pv-st${it.ty === 'fx' && view === 'wall' ? ' is-wall' : ''}">${previewStage(it, view, d, ctx)}${ctx.demo ? `<span class="demo">${esc(T.detail.demoTag)}</span>` : ''}<span class="cap">${esc(capOf(it.ty, view))}</span>${replayBtn}</div>`;
     const left = (seg || cmpBtn ? `<div class="pv-top">${seg}${cmpBtn}</div>` : '') + chipsHtml(it, d) + stage + whoHtml(it.ty);
     // ---- 右欄：類型、名稱、故事、3 條規則、買法、按鈕
     const rules = it.ty === 'fx' ? T.detail.fxRules.map((r, i) => [i === 0 ? 'check' : i === 1 ? 'clock' : 'lock', i === 0 ? fmt(r, { n: own.count }) : r])
@@ -482,6 +517,7 @@ export function createShopUI(o) {
     else if (k === 'view') { d.view = t.dataset.v; renderDetail(); refocus(`[data-pd="view"][data-v="${t.dataset.v}"]`); }
     else if (k === 'cmp') { d.cmp = !d.cmp; renderDetail(); refocus('[data-pd="cmp"]'); }
     else if (k === 'tt' || k === 'seal') { d[k] = Number(t.dataset.i) || 0; renderDetail(); refocus(`[data-pd="${k}"][data-i="${d[k]}"]`); }
+    else if (k === 'replay') { const pc = d.layer.el.querySelector('.pd-stage .message-card[data-pv].lx'); if (pc && o.fx && o.fx.replay) o.fx.replay(pc); }
     else if (k === 'buy') openBuy(d.sku);
   }
   // 款式（radiogroup）：方向鍵換一款，焦點跟著走

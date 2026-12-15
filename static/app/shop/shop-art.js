@@ -85,9 +85,11 @@ export const pack = () => '<div class="pack" aria-hidden="true"><svg class="box"
   + Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}"></i>`).join('') + '</div>';
 
 // ---------------------------------------------------------------- 縮圖（商品卡、抽屜、後台、確認框）
-const LAYERS = { firefly: 4, stream: 0, snow: 5, frost: 4, crown: 4, galaxy: 4 };   // 6.6.6 crown／galaxy：得獎人專屬光效（yt-perks.css）
-/** 光效的圖層（卡片裡的 .lx-layer） */
-export const fxLayer = (style) => `<span class="lx-layer" aria-hidden="true">${'<i></i>'.repeat(LAYERS[style] ?? 0)}</span>`;
+// 6.7.4 光效 v2：螢火 4→6、流光 0→2（柔光尾＋實邊）、雪光 5→8；6.6.6 crown／galaxy：得獎人專屬光效（yt-perks.css）
+export const LAYERS = Object.freeze({ firefly: 6, stream: 2, snow: 8, frost: 4, crown: 6, galaxy: 6 });   // 6.7.4 專屬款 v2：1 金屬箔框＋1 跑光環＋4 星芒
+/** 光效的圖層（卡片裡的 .lx-layer）；v2 雪光多一層頂邊積雪、專屬款（金芒／銀潮）多一個頂上紋章，都用 .lx-cap（放在 layer 外面，layer 會裁切） */
+export const fxLayer = (style) => `<span class="lx-layer" aria-hidden="true">${'<i></i>'.repeat(LAYERS[style] ?? 0)}</span>`
+  + (style === 'snow' || style === 'crown' || style === 'galaxy' ? '<span class="lx-cap" aria-hidden="true"></span>' : '');   // 雪光＝積雪；專屬款＝頂上紋章
 /** 光效小圖示的底色 class：雪光／冬夜小燈 is-cool；6.6.6 得獎人專屬 is-crown／is-galaxy（yt-perks.css） */
 export const fxTone = (style) => (style === 'snow' || style === 'frost' ? ' is-cool' : style === 'crown' || style === 'galaxy' ? ` is-${style}` : '');
 export const fxBadge = (style) => `<span class="lx-ic${fxTone(style)}" role="img" aria-label="${esc((T.fxNames[style] || '') + '光效')}">${fxIcon(style)}</span>`;
@@ -214,7 +216,8 @@ export function realThumb(c, ctx = {}) {
     return `<div class="pv-fan">${realCard({ ...base, th: cls(a), s: 0.5, w: 124, rot: 6 })}${realCard({ ...base, th: cls(b), s: 0.5, w: 124, rot: -6 })}<span class="sh-cnt pv-fan-n">×${Number(it.c) || 3}</span></div>`;
   }
   switch (it.ty) {
-    case 'fx': { const card = realCard({ ...base, fx: it.fx, th: it.fx === 'snow' ? 't-midnight' : 't-classic' }); return it.c > 1 ? `<div class="sh-pack">${card}<span class="sh-cnt">×${Number(it.c)}</span></div>` : card; }
+    // 6.7.4 光效 v2：縮圖放大一點（手機 .64／158、桌機 .68／168）；雪光 v2 在白卡上看得到，不再換深色卡（大多數人的卡是白卡）
+    case 'fx': { const card = realCard({ ...base, fx: it.fx, th: 't-classic', s: m ? 0.64 : 0.68, w: m ? 158 : 168 }); return it.c > 1 ? `<div class="sh-pack">${card}<span class="sh-cnt">×${Number(it.c)}</span></div>` : card; }
     case 'tpl': return realCard({ ...base, th: cls(it.th) });
     case 'bg': return pcMini({ me, bg: String(it.g || '').replace(/^bg_/, ''), k: m ? 0.42 : 0.46 });
     case 'halo': return `<div class="pv-halo">${pavHtml(me, 52, String(it.g || '').replace(/^halo_/, ''))}<span>${esc(me.name)}</span></div>`;

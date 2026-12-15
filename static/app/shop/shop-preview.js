@@ -7,11 +7,12 @@ import { fmtShort } from './shop-logic.js';
 import { esc, ic, fxIcon, xiaoying, realCard, pcMini, composerMini, lensB, pavHtml, sealFace, BADGE_ART, realThumb } from './shop-art.js';
 
 // ---------------------------------------------------------------- 詳情：每一類的預覽分頁
-export const VIEWS = Object.freeze({ fx: ['live', 'static', 'list'], tpl: ['live', 'list'], halo: ['card', 'pc'], title: ['card', 'list'], badge: ['card', 'list'], bg: ['pc'], idea: ['cp'], seal: ['card'], gift: ['card'] });
+export const VIEWS = Object.freeze({ fx: ['live', 'static', 'wall', 'list'],   // 6.7.4 光效 v2 多「比比看」（wall）
+  tpl: ['live', 'list'], halo: ['card', 'pc'], title: ['card', 'list'], badge: ['card', 'list'], bg: ['pc'], idea: ['cp'], seal: ['card'], gift: ['card'] });
 export const CMP_TY = new Set(['halo', 'bg']);
-export const viewLabel = (ty, v) => (ty === 'fx' || ty === 'tpl' ? (v === 'list' ? T.detail.seg.list : T.detail.seg[v]) : ty === 'bg' && v === 'pc' ? T.views.pcMine : T.views[v]) || '';
+export const viewLabel = (ty, v) => (ty === 'fx' ? T.detail.fxSeg[v] : ty === 'tpl' ? (v === 'list' ? T.detail.seg.list : T.detail.seg[v]) : ty === 'bg' && v === 'pc' ? T.views.pcMine : T.views[v]) || '';
 export function capOf(ty, v) {
-  if (ty === 'fx') return T.detail.cap[v === 'static' ? 'static' : v === 'list' ? 'list' : 'live'];
+  if (ty === 'fx') return v === 'list' ? T.detail.cap.list : T.detail.fxCap[v] || T.detail.fxCap.live;
   if (ty === 'tpl') return v === 'list' ? T.caps.list : T.detail.cap.tpl;
   return T.caps[v] || T.caps.card;
 }
@@ -50,6 +51,7 @@ export function previewStage(it, view, d, ctx) {
   switch (it.ty) {
     case 'fx':
       if (view === 'list') return listRow(ctx, '', `<span class="lx-li${it.fx === 'snow' ? ' is-snow' : ''}" role="img" aria-label="${esc(fmt(T.fxListAria, { name: T.fxNames[it.fx] || '' }))}">${fxIcon(it.fx)}</span>`);
+      if (view === 'wall') return fxWall(it, ctx);
       return card({});
     case 'tpl': {
       const th = (ctx.themeOf && ctx.themeOf(it.th)) || 't-classic';
@@ -75,6 +77,19 @@ export function previewStage(it, view, d, ctx) {
     case 'gift': return card({ gift: true });
     default: return '';
   }
+}
+/** 6.7.4 光效「比比看」：兩張沒加光效的假卡＋中間本人最近一張卡（加光效的那張由呼叫端 fx.decorate [data-pv]） */
+const FAKE_COLOR = '#8a8f98';
+function fxWall(it, ctx) {
+  const F = T.detail.wallFake;
+  const side = (i, rot) => realCard({ me: { name: F[i].name, ini: F[i].ini, color: FAKE_COLOR }, rc: { to: F[i].to, text: F[i].text }, th: 't-classic', s: 0.6, w: 178, rot, ln: 2, likes: 2 + i });
+  const mine = realCard({ me: ctx.me, rc: ctx.rc, th: ctx.cardCls || 't-classic', s: 0.8, w: 228, rot: -1, pv: true });
+  return `<div class="stage-wall">`
+    + `<div class="slot dim" style="left:0;top:4px">${side(0, 1.5)}</div>`
+    + `<div class="slot dim" style="right:0;top:196px">${side(1, -1.5)}</div>`
+    + `<div class="slot is-on" style="left:50%;top:84px;transform:translateX(-50%)">${mine}</div>`
+    + `<span class="flag no" style="right:6px;top:10px" aria-hidden="true">${esc(T.detail.wallNo)}</span><span class="flag no" style="left:6px;top:226px" aria-hidden="true">${esc(T.detail.wallNo)}</span>`
+    + `<span class="flag on" style="left:50%;top:54px;transform:translateX(-50%)" aria-hidden="true">${esc(fmt(T.detail.wallOn, { name: T.fxNames[it.fx] || '' }))}</span></div>`;
 }
 /** 款式小籤：稱號 10 款、光印 3 枚（radiogroup） */
 export function chipsHtml(it, d) {

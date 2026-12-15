@@ -45,11 +45,19 @@ export const T = Object.freeze({
   card: {
     short: '還差 {n} 光點', owned: '已帶回家', inDrawer: '在抽屜裡', rentLeft: '租用中・剩 {d} 天', rentToday: '今天到期', packLeft: '還有 {n} 次',
     lowStock: '這批還有不多', aria: '{name}，{tag}，{p} 光點', ariaOwned: '，已帶回家', ariaDrawer: '，在抽屜裡',
+    play: '看動態',   // 6.7.4 光效商品縮圖右下的提示（暫定文案，待創意總監過目；只是視覺提示，aria-hidden）
   },
   tags: { once: '單次', pack: '{c} 次', rent: '租 {d} 天', rentFrom: '租 {d} 天', days: '{d} 天', perm: '永久', badge: '{d} 天', free: '這一季人人都有' },
   // 5. 商品詳情
   detail: {
-    seg: { live: '牆面上', static: '7 天後', list: '清單' },
+    seg: { live: '牆面上', static: '7 天後', list: '清單' },   // 模板（tpl）的分頁仍用這組
+    // 6.7.4 光效 v2 的預覽分頁與說明（暫定文案，待創意總監過目）
+    fxSeg: { live: '牆上會動', static: '停著', wall: '比比看', list: '清單' },
+    fxCap: { live: '牆面上：卡片一上牆先亮一次，頭 7 天會動', static: '停著的樣子：7 天後、沒輪到動、或開了減少動態，都是這樣', wall: '放上牆比比看：中間這張加了光效' },
+    replay: '再看一次', wallNo: '沒加光效', wallOn: '加了{name}',
+    // 比比看旁邊兩張「沒加光效」的卡：固定假內容（不放其他同事的真實卡）
+    wallFake: [{ name: '一位同事', ini: '同', to: '團隊夥伴', text: '交接文件整理得超清楚，新人第一天就上手了，感謝！' },
+      { name: '一位同事', ini: '同', to: '團隊夥伴', text: '客戶臨時要資料，你半小時就生出來，太強了。' }],
     cap: { live: '牆面上：進場亮一次，頭 7 天輕輕地飛', static: '7 天後：只剩安靜的光框', list: '清單、我的回憶：只有小圖示，不會動', tpl: '套在你最近一張卡上的樣子' },
     below: '這是套在你最近一張卡上的樣子。每個經過的人，看到的都是這樣。',
     demoText: '謝謝你昨天幫我把報告順過一遍，客戶一次就過了！', demoTo: '王小明', demoTag: '示範',
