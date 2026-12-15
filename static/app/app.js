@@ -35,7 +35,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.4";   // 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.5";   // 6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -2633,7 +2633,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (mobileRO) mobileRO.disconnect();   // var：renderWall 可能比這行先被呼叫（那時是 undefined）
             wall.innerHTML = ''; wall.classList.remove('is-solo'); removeMonthEmpty(); document.getElementById('wallMore').replaceChildren();
             wallState.rendered = false; wallState.dealing = false; wallState.queue = []; wallState.hidden = [];
-            wallState.pending.clear(); wallState.placedRects = []; wallState.placed = [];
+            wallState.pending.clear(); wallState.placedRects = []; wallState.placed = []; wallState.plan = [];   // 6.7.5：plan＝這一輪還沒建立的候選卡
             if (!messagesLoaded) return; // 資料還沒到，畫面上顯示載入提示
 
             wallState.layout = computeLayout();
@@ -2686,6 +2686,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             // 6.7.2：自己剛送出的卡排最前面先放（牆還空，一定找得到位置），用近景、疊在上層（和新留言上牆一樣），不被別張卡壓住
             const plan = candidates.map(m => { const own = pinned.includes(m), d0 = scDepthOf(m, maxLikes, m === star), depth = own && d0 !== 'admin' ? 'near' : d0; return { m, depth, own, est: scEstimateArea(m, SC_DEPTH[depth] * R.B) }; });   // 卓倫自己的管理員模板卡仍用至尊景深
             plan.sort((a, b) => (b.own - a.own) || (b.est - a.est));
+            wallState.plan = plan;   // 6.7.5（dedup）：發牌途中 refreshWall 要知道這些卡已經排好要上牆，不能再當成新留言放一次
             const items = [];
             wallState.items = items;
             wallState.dealing = true;
@@ -2703,13 +2704,15 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 // 資料變動時加進來的新留言（refreshWall 放進 queue）先放
                 while (wallState.queue.length) { const m = wallState.queue.shift(), own = wallIsPinned(m); const it = scMakeItem(m, wallState.maxLikes, false, R.B, own ? 'near' : undefined); if (own) it.z = SC_Z.near + .95; scMeasure(it); items.unshift(it); }
                 // 這一批：建立卡片並一起量測（整批只排版一次）
-                const batch = plan.splice(0, Math.max(0, perStep - items.length)).map(p => { const c = scMakeItem(p.m, wallState.maxLikes, p.m === star, R.B, p.depth); if (p.own && p.depth === 'near') c.z = SC_Z.near + .95; return c; });
+                const batch = plan.splice(0, Math.max(0, perStep - items.length)).map(wallPlanFresh).filter(Boolean).map(p => { const c = scMakeItem(p.m, wallState.maxLikes, star && p.m.id === star.id, R.B, p.depth); if (p.own && p.depth === 'near') c.z = SC_Z.near + .95; return c; });
                 batch.forEach(scMeasure);
                 items.push(...batch);
                 for (let n = 0; n < perStep && items.length; n++) {
                     if (n > 0 && performance.now() - now > (R.wide ? 60 : 40)) break; // T052：大螢幕每步 60ms（卡多，40ms 會多等很多個畫面）
                     const c = items.shift();
                     if (!c.el.isConnected) continue; // 排版中被刪掉的留言
+                    if (wallLiveCardOf(c.m.id, c.el)) { c.el.remove(); wallDupBlocked(); continue; }   // 6.7.5 保險：同一則已經在牆上
+
                     // 6.5.5（卓倫）：放不下就先不上牆，不再縮小卡片和字來硬塞；一般螢幕改成第一輪 420 個位置找不到時，再多找 1000 個（找回 6.4.3 縮小重試補到的張數）
                     const ok = scFindSpot(c, placed, R, R.wide ? 280 : 420) || (!R.wide && scFindSpot(c, placed, R, SC_RETRY_TRIES))
                         || (wallIsPinned(c.m) && scMakeRoomFor(c, placed, R));   // 6.7.2：自己剛送出的卡放不下時，請別張卡讓位
@@ -2726,7 +2729,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 const short = idle && placed.length < N && extraTries < shortMax && !(R.wide && scCoverage(placed, R) >= SC_COVER_GOAL); // T052：大螢幕張數是為了覆蓋率，覆蓋率夠了就不再硬補到 N 張（省排版時間）
                 const sparse = idle && !short && placed.length < coverCap && extraTries < extraMax && scCoverage(placed, R) < SC_COVER_GOAL;
                 if (short || sparse) {
-                    const pool = wallSupplementOrder(wallState.hidden.slice(0, 40), [...placed, ...items].map(p => p.m)); // 4.8.3：補位也維持新舊比例
+                    const busy = new Set([...placed, ...items].map(p => p.m.id));   // 6.7.5：已經在牆上或量測中的不拿
+                    const pool = wallSupplementOrder(wallState.hidden.filter(m => !busy.has(m.id)).slice(0, 40), [...placed, ...items].map(p => p.m)); // 4.8.3：補位也維持新舊比例
                     const per = R.wide ? 8 : 4; // T052：大螢幕每步多補幾張，少等幾個畫面
                     const take = short ? Math.min(per, shortMax - extraTries) : Math.min(per, coverCap - placed.length, extraMax - extraTries);
                     for (const m of pool.slice(0, take)) {
@@ -2741,7 +2745,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                     const cw = R.w / 3, ch = R.h / 3, rr = Math.min(cw, ch) / 2 - 4;
                     for (let k = 0; k < 9; k++) {
                         if (cnt[k] || R.cellFree[k] < .02) continue;
-                        const pool = wallSupplementOrder(wallState.hidden.slice(0, 40), placed.map(p => p.m)).slice(0, 2);
+                        const pool = wallSupplementOrder(wallState.hidden.filter(m => !placed.some(p => p.m.id === m.id)).slice(0, 40), placed.map(p => p.m)).slice(0, 2);   // 6.7.5：已經在牆上的不拿
                         for (const m of pool) {
                             const c = scMakeItem(m, wallState.maxLikes, false, R.B); scMeasure(c);
                             const at = { x: R.x + (k % 3 + .5) * cw, y: R.y + (Math.floor(k / 3) + .5) * ch, r: rr };
@@ -2830,7 +2834,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (!btn) {
                 btn = document.createElement('button'); btn.type = 'button'; btn.className = 'more-btn';
                 btn.addEventListener('click', () => {
-                    const next = wallState.hidden.splice(0, MOBILE_PAGE);
+                    const next = wallState.hidden.splice(0, MOBILE_PAGE).filter(m => !wallLiveCardOf(m.id) || !wallDupBlocked());   // 6.7.5 保險
                     mobileShown += next.length;
                     next.forEach((m, i) => wall.appendChild(mobileCard(m, wallState.maxLikes, i)));
                     updateMoreButton();
@@ -3147,6 +3151,21 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             scRecomputeCover(placed);
             return true;
         }
+        // 6.7.5（dedup）保險：同一則留言牆上已經有一張「看得到的卡」（不含淡出中、量測中）就回傳那張。
+        // 每個放卡的入口（首輪發牌、補位、新留言上牆、輪播換卡、手機再看 10 張）放之前都檢查一次；根因修在 refreshWall（發牌中的 plan）
+        function wallLiveCardOf(id, self) {
+            for (const e of wall.querySelectorAll('.message-card')) if (e !== self && e.getAttribute('data-id') === id && e.style.visibility !== 'hidden' && !e.classList.contains('fading') && e.style.pointerEvents !== 'none') return e;
+            return null;
+        }
+        function wallDupBlocked() { wallState.dupBlocked = (wallState.dupBlocked || 0) + 1; return true; }   // 保險擋下的次數（根因修好後應該一直是 0；__wallDupBlocked() 看）
+        window.__wallDupBlocked = () => wallState.dupBlocked || 0;
+        // 發牌清單裡的卡換成最新的留言資料（發牌途中有人按讚、編輯）；已刪除、或同一則已經在牆上的就略過
+        function wallPlanFresh(p) {
+            const m = wallState.byId && wallState.byId.get(p.m.id);
+            if (!m) return null;
+            if (wallLiveCardOf(m.id)) { wallDupBlocked(); return null; }
+            return m === p.m ? p : { ...p, m };
+        }
         // 6.7.2：停留中的自己的卡如果不在牆上（例如推播比送出結果先到、當時放不下進了輪播池），補上牆。refreshWall、輪播每一輪都會檢查
         function wallEnsurePinned() {
             if (!wallOwnPins.length || !wallState.rendered || !wallState.layout || (typeof listState !== 'undefined' && listState.mode === 'list')) return;
@@ -3239,6 +3258,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         // 找不到合法位置才退回舊位置半徑 80px 內找 60 個；都不行這次不換
         function scSwapCard(oldEl, newMsg, relocate) {
             const oldC = oldEl._c; if (!oldC) return false;
+            if (wallLiveCardOf(newMsg.id, oldEl)) { wallDupBlocked(); return false; }   // 6.7.5 保險：要換上的卡已經在牆上
             const placed = scLivePlaced().filter(c => c !== oldC);
             scRecomputeCover(placed);
             const d0 = scDepthOf(newMsg, wallState.maxLikes, false);
@@ -3305,6 +3325,9 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             wallState.maxLikes = maxLikes;
 
             const known = new Set(wallState.pending);
+            // 6.7.5（dedup 根因）：整面發牌途中，候選卡還在 plan 裡、還沒建立成卡片（不在牆上、不在 queue、不在輪播池），
+            // 以前會被當成「新留言」塞進 queue，發牌時 queue 放一次、plan 又放一次 → 同一張卡兩張
+            if (wallState.dealing && wallState.plan) { const pl = wallState.plan; for (let i = pl.length - 1; i >= 0; i--) { if (byId.has(pl[i].m.id)) known.add(pl[i].m.id); else pl.splice(i, 1); } }   // 原地改（renderWall 的 step 用同一個陣列）；已刪除的留言順便拿掉
             wall.querySelectorAll('.message-card').forEach(card => {
                 const id = card.getAttribute('data-id');
                 if (card.style.pointerEvents === 'none') { known.add(id); return; } // 輪播淡出中
@@ -3340,6 +3363,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
 
         function placeNewCards(list) {
             const L = wallState.layout;
+            list = list.filter(m => !wallLiveCardOf(m.id) || !wallDupBlocked());   // 6.7.5 保險：已經在牆上的不再放一張
             if (L.isMobile) { // 手機：新卡放在最上面
                 list.slice().reverse().forEach((m, i) => wall.insertBefore(mobileCard(m, wallState.maxLikes, i), wall.firstChild));
                 mobileShown += list.length;
