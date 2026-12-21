@@ -1,0 +1,249 @@
+/* =====================================================================
+   跨年煙火「牆面預告」票根（美術總監 2026-12-20 preview.css；6.7.6 程式設計接上正式站）
+   程式設計改動（都標「6.7.6」）：①按鈕依文案定稿改成「先寫一張」＋「加到行事曆」（取代「看怎麼參加」連結），收起鈕＝「知道了」；
+   ②拿掉小標（kicker）、說明視窗的三步驟與附註（文案沒有定稿字）；③商店牆角燈籠（.ent，左下 56px）在的時候票根往上讓位；
+   ④標題分段、內文每句一行、日期時間不拆（.nyp-seg／.nyp-s／.nyp-nw）；⑤讀屏專用文字 .nyp-sr。
+   載入在 newyear.css 後面；全部選擇器以 body.fest-newyear.ny-countdown 開頭，期間外完全不影響。
+   狀態（JS 寫在 #nyPreview 的 data-stage）：
+     days      12/21～12/30：一般預告
+     lastday   12/31 00:00～22:59:59：「今晚」，金框加亮
+     lasthour  12/31 23:00～23:59:49：票根左側換成 MM:SS 倒數，金色呼吸光
+   收起後（body 加 nyp-closed，.nyp 加 hidden）：倒數小字後面出現入口按鈕 .nyp-reopen；769～1327 寬沒有空位放票根，一律只用入口
+   ===================================================================== */
+
+.nyp, .nyp-reopen, .nyp-dlg { display: none; }
+
+body.fest-newyear.ny-countdown .nyp {
+  --nyp-w: clamp(196px, calc((100vw - 880px) / 2 - 44px), 268px);
+  --nyp-bg: rgba(14, 19, 52, .92);
+  --nyp-line: rgba(255, 213, 138, .42);
+  position: fixed; left: 22px; bottom: 22px; z-index: 90000;            /* 在牆面卡片之上、撰寫區（90001）之下 */
+  display: flex; flex-direction: column; width: var(--nyp-w);
+  color: var(--ny-ink, #f6f2ff); font-family: var(--font);
+  background: var(--nyp-bg);
+  border: 1px solid var(--nyp-line); border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(3, 5, 20, .55), inset 0 1px 0 rgba(255, 236, 196, .10);
+  overflow: hidden; isolation: isolate;
+}
+body.fest-newyear.ny-countdown .nyp[hidden] { display: none; }
+/* 6.7.6：拾光小舖牆角燈籠（.ent：left 24、bottom 28、56×56、z 90002）在左下角時，票根整張移到燈籠上方，不互相蓋住 */
+@media (min-width: 769px) { body.fest-newyear.ny-countdown:has(> .ent:not([hidden])) .nyp { bottom: 96px; } }   /* 手機票根在文件流裡，不能套 bottom */
+
+/* 票根上段：日期＋時間（大螢幕遠看最先讀到的資訊） */
+.nyp-stub {
+  position: relative; box-sizing: border-box; height: var(--nyp-stub-h, 76px);
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 0 18px;
+  background: linear-gradient(180deg, rgba(255, 207, 115, .16), rgba(255, 207, 115, .04));
+}
+.nyp-date {
+  font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff6dc, #ffd27a 55%, #f2a54e); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.nyp-time { font-size: 15px; font-weight: 700; color: var(--ny-gold-2, #ffe7b8); font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+/* 撕線：虛線＋兩側半圓缺口 */
+.nyp-stub::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 0;
+  border-bottom: 1.5px dashed rgba(255, 213, 138, .38);
+}
+.nyp::before, .nyp::after {
+  content: ""; position: absolute; z-index: 2; width: 14px; height: 14px; border-radius: 50%;
+  top: calc(var(--nyp-stub-h, 76px) - 8px); background: #0b1031; border: 1px solid var(--nyp-line);
+}
+.nyp::before { left: -8px; }
+.nyp::after { right: -8px; }
+
+.nyp-main { position: relative; padding: 12px 18px 14px; }
+.nyp-kicker { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--ny-gold, #ffd58a); }
+.nyp-title { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 800; color: #fff8e8; }
+.nyp-body { margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ny-muted, #c9cdee); }
+.nyp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 6px 0 -8px -10px; }   /* 6.7.6 */
+.nyp-acts [hidden] { display: none !important; }
+.nyp-ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+  font: 700 14px var(--font); color: var(--ny-muted, #c9cdee); text-decoration: underline; text-decoration-color: rgba(201, 205, 238, .4); text-underline-offset: 3px; }
+.nyp-ghost:hover { color: #fff8e8; background: rgba(255, 255, 255, .07); }
+.nyp-seg { display: inline-block; }                      /* 標題放不下一行時在「，」後斷 */
+.nyp-s { display: block; }                               /* 內文每句自成一行 */
+.nyp-nw { white-space: nowrap; }                         /* 12/31 23:59:50 不拆開 */
+.nyp-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.nyp-more {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; text-align: left;
+  border: 0; border-radius: 10px; background: none; cursor: pointer;
+  font: 700 14px var(--font); color: var(--ny-gold, #ffd58a);
+}
+.nyp-more svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.nyp-more:hover svg { transform: translateX(2px); }
+.nyp-more:hover { background: rgba(255, 213, 138, .10); }
+
+/* 角落小煙火（純裝飾、靜態 SVG） */
+.nyp-burst { position: absolute; right: 46px; top: 16px; width: 44px; height: 44px; opacity: .9; pointer-events: none; }
+.nyp-x {
+  position: absolute; right: 2px; top: 2px; z-index: 3; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: none; color: #c9cdee; cursor: pointer;
+}
+.nyp-x svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.nyp-x:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+
+.nyp :focus-visible, .nyp-reopen:focus-visible, .nyp-dlg :focus-visible { outline: 3px solid #ffd58a; outline-offset: 2px; }
+
+@media (min-width: 1329px) and (max-width: 1500px) { .nyp-burst { display: none; } }
+
+/* --- 最後一天：金框加亮、標籤換成「今晚」 --- */
+.nyp[data-stage="lastday"], .nyp[data-stage="lasthour"] {
+  --nyp-line: rgba(255, 213, 138, .78);
+  box-shadow: 0 14px 36px rgba(3, 5, 20, .55), 0 0 0 1px rgba(255, 213, 138, .25), 0 0 28px rgba(255, 190, 100, .28);
+}
+.nyp[data-stage="lastday"] .nyp-stub, .nyp[data-stage="lasthour"] .nyp-stub { background: linear-gradient(180deg, rgba(255, 207, 115, .30), rgba(255, 207, 115, .07)); }
+
+/* --- 最後一小時：MM:SS 倒數＋呼吸光（減少動態時不呼吸） --- */
+.nyp-clock { display: none; }
+.nyp[data-stage="lasthour"] .nyp-date, .nyp[data-stage="lasthour"] .nyp-time { display: none; }
+.nyp[data-stage="lasthour"] .nyp-clock { display: flex; flex-direction: column; gap: 2px; }
+.nyp-clock small { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--ny-gold-2, #ffe7b8); }
+.nyp-clock b {
+  font-size: 34px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px;
+  background: linear-gradient(180deg, #fff6dc, #ffd27a 55%, #f2a54e); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+.nyp[data-stage="lasthour"] { animation: nypGlow 3.2s ease-in-out infinite; }
+@keyframes nypGlow {
+  0%, 100% { box-shadow: 0 14px 36px rgba(3, 5, 20, .55), 0 0 0 1px rgba(255, 213, 138, .25), 0 0 22px rgba(255, 190, 100, .22); }
+  50%      { box-shadow: 0 14px 36px rgba(3, 5, 20, .55), 0 0 0 1px rgba(255, 213, 138, .45), 0 0 40px rgba(255, 190, 100, .42); }
+}
+
+/* --- 進場：從下方淡入一次（只在第一次出現） --- */
+.nyp.is-enter { animation: nypIn .6s cubic-bezier(.22, 1, .36, 1) both; }
+.nyp[data-stage="lasthour"].is-enter { animation: nypIn .6s cubic-bezier(.22, 1, .36, 1) both, nypGlow 3.2s ease-in-out .6s infinite; }
+@keyframes nypIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* --- 大螢幕（≥2400，和牆面卡片同樣放大 1.5 倍） --- */
+@media (min-width: 2400px) {
+  body.fest-newyear.ny-countdown .nyp { --nyp-w: 380px; --nyp-stub-h: 112px; left: 34px; bottom: 34px; border-radius: 22px; }
+  body.fest-newyear.ny-countdown:has(> .ent:not([hidden])) .nyp { bottom: 100px; }
+  .nyp-stub { padding: 0 26px; }
+  .nyp-date { font-size: 46px; }
+  .nyp-time { font-size: 22px; }
+  .nyp-main { padding: 16px 26px 20px; }
+  .nyp-kicker { font-size: 17px; }
+  .nyp-title { font-size: 27px; }
+  .nyp-body { font-size: 19px; }
+  .nyp-more, .nyp-ghost { font-size: 20px; }
+  .nyp-burst { width: 64px; height: 64px; top: 24px; right: 60px; }
+  .nyp-clock small { font-size: 17px; }
+  .nyp-clock b { font-size: 50px; }
+}
+
+/* --- 收起後的入口：倒數小字後面接一顆「煙火預告 ›」小按鈕 --- */
+body.fest-newyear.ny-countdown.nyp-closed .nyp-reopen {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -8px -6px -8px 4px; padding: 8px 6px;
+  border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 700 12px/1 var(--font); letter-spacing: 1px; color: var(--ny-gold, #ffd58a);
+  text-decoration: underline; text-decoration-color: rgba(255, 213, 138, .45); text-underline-offset: 3px;
+}
+.nyp-reopen svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- 769～1327：牆兩側沒有空位放票根 → 只用倒數小字後的入口（不顯示票根） --- */
+@media (min-width: 769px) and (max-width: 1327px) {
+  body.fest-newyear.ny-countdown .nyp { display: none; }
+  body.fest-newyear.ny-countdown.nyp-on .nyp-reopen {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -8px -6px -8px 4px; padding: 8px 6px;
+    border: 0; border-radius: 999px; background: none; cursor: pointer;
+    font: 700 12px/1 var(--font); letter-spacing: 1px; color: var(--ny-gold, #ffd58a);
+    text-decoration: underline; text-decoration-color: rgba(255, 213, 138, .45); text-underline-offset: 3px;
+  }
+}
+
+/* --- 手機（≤768）：票根改成牆面最上方的一條橫幅，跟著頁面捲走，不蓋撰寫區 --- */
+@media (max-width: 768px) {
+  body.fest-newyear.ny-countdown .nyp {
+    position: relative; left: auto; bottom: auto; z-index: 20; width: auto; margin: 10px 12px 2px;
+    flex-direction: row; align-items: stretch; border-radius: 14px;
+  }
+  .nyp::before, .nyp::after { top: -8px; left: 81px; right: auto; }
+  .nyp::after { top: auto; bottom: -8px; }
+  .nyp-stub { flex: 0 0 88px; height: auto; align-items: flex-start; padding: 10px 0 10px 14px; background: linear-gradient(90deg, rgba(255, 207, 115, .18), rgba(255, 207, 115, .05)); }
+  .nyp-stub::after { left: auto; right: 0; top: 10px; bottom: 10px; border-bottom: 0; border-right: 1.5px dashed rgba(255, 213, 138, .38); }
+  .nyp-date { font-size: 24px; }
+  .nyp-time { font-size: 12.5px; }
+  .nyp-time-t { display: block; }                         /* 6.7.6：「倒數」自成一行（88px 寬放不下「23:59:50 倒數」） */
+  .nyp-clock b { font-size: 24px; }
+  .nyp-clock small { font-size: 11px; letter-spacing: .5px; }
+  .nyp-main { flex: 1; min-width: 0; padding: 10px 40px 10px 14px; }
+  .nyp-kicker { display: none; }
+  .nyp-title { font-size: 15.5px; }
+  .nyp-body { margin-top: 2px; font-size: 13px; line-height: 1.45; }
+  .nyp-acts { margin: 2px 0 -6px -10px; }
+  .nyp-more, .nyp-ghost { min-height: 40px; font-size: 13.5px; }
+  .nyp-burst { display: none; }
+  .nyp-x { right: 0; top: 0; }
+    body.fest-newyear.ny-countdown .nyp-reopen .nyp-reopen-t { display: none; }   /* 手機只留小煙火圖示＋箭頭，點擊範圍靠 padding 撐到 44px */
+  body.fest-newyear.ny-countdown.nyp-closed .nyp-reopen { padding: 15px 8px; margin: -15px -8px -15px 0; }
+  body.fest-newyear.ny-countdown .nyp-reopen svg.nyp-spark { width: 15px; height: 15px; }
+}
+
+/* --- 說明視窗（使用者自己點開，不經過「一次只跳一個」名額） --- */
+body.fest-newyear .nyp-dlg[open] {
+  display: block; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
+  padding: 0; border: 1px solid rgba(255, 213, 138, .45); border-radius: 20px;
+  background: linear-gradient(180deg, #151c4c, #0d1236); color: #f6f2ff; font-family: var(--font);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+.nyp-dlg::backdrop { background: rgba(4, 6, 22, .62); }
+.nyp-dlg-head { position: relative; padding: 24px 26px 16px; text-align: center; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 196, 110, .22), transparent 70%); }
+.nyp-dlg-art { width: 96px; height: 64px; margin: 0 auto 6px; display: block; }
+.nyp-dlg-when { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #ffe7b8; }
+.nyp-dlg h2:focus { outline: none; }
+.nyp-dlg h2 { margin: 4px 0 0; font-size: 22px; line-height: 1.35; color: #ffd58a; }
+.nyp-dlg-lead { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; color: #d7daf4; }
+.nyp-dlg h2 .nyp-seg { display: inline-block; }
+.nyp-dlg-actions [hidden] { display: none !important; }
+.nyp-steps { list-style: none; margin: 0; padding: 4px 26px 6px; counter-reset: s; }
+.nyp-steps li { counter-increment: s; position: relative; padding: 12px 0 12px 44px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 14.5px; line-height: 1.6; color: #e9eafc; }
+.nyp-steps li::before {
+  content: counter(s); position: absolute; left: 0; top: 11px; width: 30px; height: 30px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgba(255, 213, 138, .55); color: #ffd58a; font-weight: 800; font-size: 14px;
+}
+.nyp-steps b { color: #fff8e8; }
+.nyp-note { margin: 0 26px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: 13px; line-height: 1.6; color: #c9cdee; }
+.nyp-dlg-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 16px 26px 22px; }
+.nyp-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; font: 700 15px var(--font); cursor: pointer; }
+.nyp-btn-primary { border: 0; background: #ffd58a; color: #241600; }
+.nyp-btn-primary:hover { background: #ffe2a8; }
+.nyp-btn-ghost { border: 1px solid rgba(255, 255, 255, .22); background: transparent; color: #f6f2ff; }
+.nyp-btn-ghost:hover { background: rgba(255, 255, 255, .07); }
+.nyp-dlg-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: #c9cdee; cursor: pointer; }
+.nyp-dlg-x svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (max-width: 768px) {
+  body.fest-newyear .nyp-dlg[open] { margin: auto auto 0; width: 100vw; max-width: 100vw; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .nyp-dlg-actions { flex-direction: column-reverse; }
+  .nyp-btn { width: 100%; }
+}
+
+/* --- 減少動態（系統設定或站上「只看靜態」） --- */
+@media (prefers-reduced-motion: reduce) {
+  .nyp, .nyp.is-enter, .nyp[data-stage="lasthour"], .nyp[data-stage="lasthour"].is-enter { animation: none !important; }
+  .nyp-more svg { transition: none; }
+}
+body.lx-rm .nyp, body.lx-static .nyp { animation: none !important; }
+
+/* =====================================================================
+   6.7.6 美術驗收調整（美術總監 2026-12-21）
+   ①斷行：中文詞不從中間拆（煙/火、倒/數、翻/成），只在空格與標點後斷；支援的瀏覽器再避免句尾單字掉行（牆。／光。）
+   ②1329～1500 寬：票根兩顆按鈕縮小內距，排成一行（票根變矮）
+   ③769～1439 寬：入口只留小煙火圖示＋箭頭的金框小膠囊，避免版頭變寬蓋到右側按鈕（1024 蓋到牆面／清單切換、1366 收起後碰到光點）
+   ===================================================================== */
+body.fest-newyear .nyp-body, body.fest-newyear .nyp-title, body.fest-newyear .nyp-dlg h2, body.fest-newyear .nyp-dlg-lead {
+  word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty;
+}
+@media (min-width: 1329px) and (max-width: 1500px) {
+  body.fest-newyear.ny-countdown .nyp-acts { gap: 0; margin-left: -6px; }
+  body.fest-newyear.ny-countdown .nyp-more, body.fest-newyear.ny-countdown .nyp-ghost { padding: 0 6px; font-size: 13.5px; }
+}
+@media (min-width: 769px) and (max-width: 1439px) {
+  body.fest-newyear.ny-countdown.nyp-closed .nyp-reopen, body.fest-newyear.ny-countdown.nyp-on .nyp-reopen {
+    gap: 2px; min-height: 26px; margin: -7px 0 -7px 2px; padding: 5px 6px 5px 8px;
+    border: 1px solid rgba(255, 213, 138, .5); text-decoration: none;
+  }
+  body.fest-newyear.ny-countdown .nyp-reopen:hover { background: rgba(255, 213, 138, .12); }
+  body.fest-newyear.ny-countdown .nyp-reopen svg.nyp-spark { width: 14px; height: 14px; }
+}

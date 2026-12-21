@@ -16,7 +16,8 @@ import { K as WALL_K } from './fb/constants.js';      // T113：點亮星空結�
 import { createTitles } from './titles.js';            // 6.6.5 年度稱號（具名卡左上角徽章、清單、說明書；公開前讀不到）
 import { createYtPerks } from './yt-perks.js';         // 6.6.6 得獎人專屬模板＋光效（持有年度稱號的人才能用；公開後才出現）
 import * as PERK from './fb/perks-logic.js';           // 6.6.6
-import * as NYT from './newyear-time.js';             // 6.7.1 跨年「光年」：期間、倒數小字、標題（煙火引擎 newyear.js 只在期間內動態載入）
+import * as NYT from './newyear-time.js';
+import { createNyTease } from './newyear-tease.js';   // 6.7.6 跨年煙火預告（票根＋說明視窗；12/31 23:59:50 退場）             // 6.7.1 跨年「光年」：期間、倒數小字、標題（煙火引擎 newyear.js 只在期間內動態載入）
 // 資料改由 Firebase Realtime Database 提供（fb/backend.js 把 5.5 的 api/... 對應到資料庫的讀寫與即時監聽）。
 // 等級、配額、解鎖、萬聖變身的判斷在 fb/logic.js，資料庫規則（database.rules.json）在伺服器端再強制檢查一次。
 let SESSION = null, BACKEND = null;
@@ -35,7 +36,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.5";   // 6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.6";   // 6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -615,6 +616,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function syncNewYear() {
             const t = nowMs(), ph = NYT.phaseAt(t);
             nyApplyUI(ph, t);
+            nyTeaseSync();   // 6.7.6
             if (ph === 'off') { if (NY.fx) { const fx = NY.fx; NY.fx = null; setTimeout(() => { try { fx.destroy(); } catch (e) {} }, 0); } }
             else if (messagesLoaded) nyEnsureFx();   // 伺服器時間到了（第一次讀到牆面）才開煙火
             clearTimeout(NY.timer); NY.timer = 0;
@@ -646,10 +648,30 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (document.title !== copy.doc) document.title = copy.doc;
             if (fav && fav.getAttribute('href') !== NYT.FAVICON) fav.setAttribute('href', NYT.FAVICON);
             let c = document.getElementById('nyCount');
-            if (!c) { c = document.createElement('p'); c.className = 'ny-count'; c.id = 'nyCount'; title.before(c); }
-            c.textContent = label; c.hidden = !label;
+            if (!c) { c = document.createElement('p'); c.className = 'ny-count'; c.id = 'nyCount'; c.innerHTML = '<span class="ny-count-t"></span>'; title.before(c); }
+            c.querySelector('.ny-count-t').textContent = label; c.hidden = !label;   // 6.7.6：只寫小字那一段，後面接預告入口按鈕（newyear-tease.js）
+            if (ph === 'countdown') { const tz = nyTease(); if (tz) tz.attachReopen(c); } else { const r = document.getElementById('nypReopen'); if (r) r.remove(); }   // 入口只在倒數期
             NY.applied = key;
         }
+        // 6.7.6 跨年煙火預告（newyear-tease.js；樣式 newyear-tease.css）：倒數期、牆面資料讀到後才出現；桌機票根是牆面保護區（scRegion）
+        let NYTEASE = null;
+        function nyTease() {
+            if (NYTEASE === null) {
+                NYTEASE = false;
+                try {
+                    NYTEASE = createNyTease({
+                        nowMs: () => nowMs(),
+                        ready: () => { try { return messagesLoaded; } catch (e) { return false; } },
+                        still: () => nyStill(),
+                        onLayout: () => { if (window.innerWidth > 768) { try { wallAvoidObstacles(); } catch (e) { console.error('[nytease]', e); } } },
+                        focusComposer: () => { document.getElementById('composer').classList.add('expanded'); const m = document.getElementById('msgInput'); if (m) m.focus(); },
+                    });
+                    if (USE_EMULATOR) window.__nytease = NYTEASE;   // 只有本機模擬器測試用
+                } catch (e) { console.error('[nytease]', e); }
+            }
+            return NYTEASE || null;
+        }
+        function nyTeaseSync() { if (NYT.phaseAt(nowMs()) === 'off' && NYTEASE === null) return; const tz = nyTease(); if (tz) { try { tz.sync(); } catch (e) { console.error('[nytease]', e); } } }
         function nyEnsureFx() {
             if (NY.fx || NY.loading || (NY.failedAt && Date.now() - NY.failedAt < 300000)) return;
             NY.loading = true;
@@ -3045,7 +3067,8 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const pad = 8;
             // 上月感謝榜小條也是保護區；留白 12（卡片上緣的稱號徽章「感謝大師」會凸出卡片外框，8 時旋轉後會貼到小條）
             const obstacles = [rectOf('.ent:not([hidden])', 24) /* T102：牆角燈籠（左下約 104×104）不放卡片 */, rectOf('.brand'), rectOf('.tools'), rectOf('.signature'), rectOf('.mboard', 12), rectOf('#skBar.is-top', 12),
-                rectOf('#k1000Note:not([hidden])', 12), rectOf('#hwEpilogue:not([hidden])', 12), rectOf('.yp-ent:not([hidden])', 12)].filter(Boolean);   // 感謝榜整合：桌機公告改成 fixed，不在 .brand 外框裡，要另外避開
+                rectOf('#k1000Note:not([hidden])', 12), rectOf('#hwEpilogue:not([hidden])', 12), rectOf('.yp-ent:not([hidden])', 12),
+                rectOf('#nyPreview:not([hidden])', 12) /* 6.7.6 跨年煙火預告票根（桌機左下；手機在文件流裡、769～1327 不顯示＝量不到） */].filter(Boolean);   // 感謝榜整合：桌機公告改成 fixed，不在 .brand 外框裡，要另外避開
                 // T101：桌機星空進度條也是保護區
             const comp = rectOf('#composerWrap');
             if (comp) obstacles.push({ left: comp.left, right: comp.right, top: Math.min(comp.top, innerHeight - 20 - 104 - pad), bottom: innerHeight });
