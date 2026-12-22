@@ -36,7 +36,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.8";   // 6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.9";   // 6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -604,6 +604,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         // 頁面開著跨過 12/21 00:00、1/1 00:00、1/9 00:00、每天 00:00（倒數小字）會自己切換：準時計時器（最長 1 小時醒一次）＋每次重畫牆面＋分頁回到前景都再檢查。
         // 只看靜態（lx-static）、系統減少動態（lx-rm／媒體查詢）、後台全站靜態（lx-off-anim）：不放煙火、不建畫布，跨年那一刻只有靜態字卡。
         const NY = { fx: null, loading: false, failedAt: 0, applied: '', timer: 0, secTimer: 0, base: null, settings: null, holding: false, after: [], afterTimer: 0, focusBack: null, still: null };
+        const NYE = { eve: null, loading: false, failedAt: 0, still: null };   // 6.7.9 倒數背景〈等燈〉（nyEveSync）
         const nyReducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
         function nyStill() { const c = document.body.classList; return !!(nyReducedMQ && nyReducedMQ.matches) || c.contains('lx-static') || c.contains('lx-rm') || c.contains('lx-off-anim'); }
         function nyActive() { return NY.applied !== ''; }
@@ -618,6 +619,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             nyApplyUI(ph, t);
             nyTeaseSync();   // 6.7.6
             nyCountSync();   // 6.7.7
+            nyEveSync();     // 6.7.9
             if (ph === 'off') { if (NY.fx) { const fx = NY.fx; NY.fx = null; setTimeout(() => { try { fx.destroy(); } catch (e) {} }, 0); } }
             else if (messagesLoaded) nyEnsureFx();   // 伺服器時間到了（第一次讀到牆面）才開煙火
             clearTimeout(NY.timer); NY.timer = 0;
@@ -706,8 +708,33 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             }).catch((e) => { NY.failedAt = Date.now(); console.warn('[newyear] 煙火沒有載入，跨年外觀照常', e); })
               .finally(() => { NY.loading = false; });
         }
+        // 6.7.9 跨年倒數背景〈等燈〉（newyear-eve.js；樣式 newyear.css 第 10 節）：只在倒數期、讀到伺服器時間（牆面資料）後才 import，期間外完全不載入、不建畫布。
+        // 23:59:30 起引擎自己停在最後一格（不再重畫、不再試放），跨年那一刻（23:59:50 起）照舊由 newyear.js 播；00:00 換到新年期時在遮罩下 1.2 秒淡出並移除。
+        // 分頁看不到時引擎自己停；減少動態／只看靜態／全站靜態：沒有試放煙火（靜態層照畫）。不讀寫 Firebase。
+        function nyEveAvoid() {   // 頁尾署名的位置（手機版署名是 display:none → 寬度 0，不列）
+            const s = document.querySelector('.designer-signature'); if (!s) return [];
+            const r = s.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? [r] : [];
+        }
+        function nyEveSync() {
+            if (NYT.phaseAt(nowMs()) !== 'countdown') { nyEveDrop(true); return; }
+            if (!messagesLoaded || NYE.eve || NYE.loading || (NYE.failedAt && Date.now() - NYE.failedAt < 300000)) return;
+            NYE.loading = true;
+            import('./newyear-eve.js').then((mod) => {
+                if (NYE.eve || NYT.phaseAt(nowMs()) !== 'countdown') return;
+                NYE.still = nyStill();
+                NYE.eve = mod.createEve({ nowMs: () => nowMs(), reducedMotion: NYE.still, avoid: nyEveAvoid });
+                NYE.eve.start();
+                if (USE_EMULATOR) window.__nyeve = NYE.eve;   // 只有本機模擬器測試用
+            }).catch((e) => { NYE.failedAt = Date.now(); console.warn('[newyear-eve] 倒數背景沒有載入，跨年外觀照常', e); })
+              .finally(() => { NYE.loading = false; });
+        }
+        function nyEveDrop(fade) { if (!NYE.eve) return; const e = NYE.eve; NYE.eve = null; try { e.destroy({ fade: fade && !nyStill() }); } catch (er) { console.error('[newyear-eve]', er); } }
         // 「只看靜態」、系統減少動態、後台全站靜態改變時：煙火引擎跟著切換（body class 由 shop/fx.js 維護）
-        function nySyncStill() { if (!NY.fx) return; const v = nyStill(); if (v !== NY.still) { NY.still = v; NY.fx.setReducedMotion(v); } }
+        function nySyncStill() {
+            const v = nyStill();
+            if (NYE.eve && v !== NYE.still) { NYE.still = v; try { NYE.eve.setReducedMotion(v); } catch (e) { console.error('[newyear-eve]', e); } }   // 6.7.9
+            if (!NY.fx) return; if (v !== NY.still) { NY.still = v; NY.fx.setReducedMotion(v); }
+        }
         if ('MutationObserver' in window) new MutationObserver(nySyncStill).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         if (nyReducedMQ && nyReducedMQ.addEventListener) nyReducedMQ.addEventListener('change', nySyncStill);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNewYear(); else { clearTimeout(NY.secTimer); NY.secTimer = 0; } });   // 6.7.7：背景時停秒數計時器，回前景 syncNewYear→nyCountSync 補正

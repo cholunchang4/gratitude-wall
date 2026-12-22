@@ -275,3 +275,16 @@ body.fest-newyear .me-slots.ny-reveal, body.fest-newyear .me-slots-m.ny-reveal {
   body.fest-newyear :is(.month-empty, .me-slots, .me-slots-m).ny-reveal { animation: none; }
 }
 body:is(.lx-static, .lx-rm, .lx-off-anim) :is(.month-empty, .me-slots, .me-slots-m).ny-reveal { animation: none; }
+
+/* ---------- 10. 6.7.9 跨年倒數背景〈等燈〉（newyear-eve.js；只在倒數期存在） ---------- */
+/* 放在 .ambient（fixed、z1）裡面，不另外多一個全螢幕合成圖層（省 CPU，見 newyear-eve.js publish()）：
+   .ambient 背景（地平線暖光）→ ::before 星塵 → img.ny-eve-sky（星點，上方 80%）→ canvas.ny-eve-fx（試放，只在放的那 2 秒存在）→ img.ny-eve（屋頂＋窗光，最下緣一條；兩張圖都是畫在畫布上再轉成圖片）→ ::after 稀疏星 → .ny-fx（z2）→ 卡片（z10）；全部不擋點擊 */
+.ny-eve, .ny-eve-sky, .ny-eve-fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.ambient > .ny-eve-in { position: absolute; z-index: auto; }
+img:is(.ny-eve, .ny-eve-sky) { display: block; max-width: none; border: 0; user-select: none; -webkit-user-select: none; }
+img:is(.ny-eve, .ny-eve-sky)[hidden] { display: none; }   /* 還沒畫好（或沒有星點）時不顯示 */
+.ny-eve-fx { height: auto; }                       /* 高度與 top 由 newyear-eve.js 設成「畫面下方 42%（手機 38%）」 */
+@media (prefers-reduced-motion: reduce) { .ny-eve-fx { display: none; } }
+body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-eve-fx { display: none; }
+/* 頁尾署名在屋頂上要讀得清楚（小陳 12-22）：署名後面不放窗光（newyear-eve.js avoid），字再加一圈深夜藍光暈；只在這層存在時（body.ny-eve-on） */
+body.ny-eve-on .signature { color: rgba(236,238,255,.82); text-shadow: 0 0 2px #060a22, 0 0 4px #060a22, 0 0 8px rgba(6,10,34,.9); }
