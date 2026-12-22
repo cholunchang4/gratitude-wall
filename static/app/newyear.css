@@ -115,6 +115,9 @@ body.fest-newyear .ny-count::before {                                 /* 一顆�
   background: radial-gradient(circle at 40% 40%, #fffaf0, #ffcf73 60%, #e8a040);
   box-shadow: 0 0 0 2px rgba(255,207,115,.18), 0 0 6px rgba(255,190,90,.7);
 }
+/* 6.7.7 倒數小字含秒：數字等寬（tabular-nums），每秒換字寬度不變、後面的「煙火預告」按鈕不晃；整段不換行 */
+body.fest-newyear .ny-count-t { white-space: nowrap; }
+body.fest-newyear .ny-count-s { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 body.fest-newyear .brand > .lit-count { border-left-color: var(--ny-line); }
 body.fest-newyear .tool { background: var(--ny-glass); color: var(--ny-ink); border-color: var(--ny-line); box-shadow: 0 6px 16px -8px rgba(0,0,0,.6); }
 body.fest-newyear .tool.active { background: var(--ny-gold); color: #241600; border-color: transparent; }
@@ -248,6 +251,13 @@ body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-num span.is-in, body:is(.lx-static
 @media (max-width: 768px) {
   body.fest-newyear .brand > .ny-count { grid-column: 1 / -1; grid-row: 2; justify-self: end; margin: -4px 0 0; font-size: 12px; letter-spacing: .5px; }
   body.fest-newyear #mainTitle { letter-spacing: 1px; }
+}
+/* 6.7.7 小字多了 HH:MM:SS（約 +65px）：窄手機（≤399，含 390 寬）在「已經亮起 N 道光」（4 位數時最寬）旁放不下 → 縮到 11px、字距 0；≤354（320、340 寬那類）再換到版頭第 3 列，不和光數搶位置 */
+@media (max-width: 399px) {
+  body.fest-newyear .brand > .ny-count { font-size: 11px; letter-spacing: 0; gap: 4px; }
+}
+@media (max-width: 354px) {
+  body.fest-newyear .brand > .ny-count { grid-row: 3; justify-self: start; margin: 0; }
 }
 
 /* ---------- 9. 6.7.1 接進正式程式 ---------- */

@@ -26,6 +26,21 @@ export function countdownLabel(ms) {
   const n = tpeDay(T.MIDNIGHT) - tpeDay(ms) - 1;
   return n <= 0 ? '今晚，跨進 2027' : `距離 2027 還有 ${n} 天`;
 }
+/** 6.7.7 倒數小字（含秒）：到 2027-01-01 00:00 台灣時間的剩餘時間，秒「無條件捨去」（剩 9 天 5 小時 12 分 33.9 秒 → 9 天 05:12:33）。
+ *  日數＝剩餘整天數（和台灣日期差同一時刻換：12/30 00:00 起＝1 天、12/31 起不足 1 天）。
+ *  回 { lead, sep, hms, text }（lead＝靜態部分，給讀屏念；hms＝每秒變動，畫面上設 aria-hidden）；
+ *  不在倒數期、或 12/31 23:59:50 起（接手的是 10 秒大倒數）回 null。
+ *  d≥1：「距離 2027 還有 9 天」＋「 05:12:33」；不足 1 天（只會出現在 12/31）：「今晚，跨進 2027」＋「・05:12:33」 */
+export function countdownParts(ms) {
+  if (phaseAt(ms) !== 'countdown' || ms >= T.MIDNIGHT - T.PRE) return null;
+  const sec = Math.floor((T.MIDNIGHT - ms) / 1000), d = Math.floor(sec / 86400), r = sec % 86400;
+  const p2 = (n) => String(n).padStart(2, '0');
+  const hms = p2(Math.floor(r / 3600)) + ':' + p2(Math.floor(r % 3600 / 60)) + ':' + p2(r % 60);
+  const lead = d >= 1 ? `距離 2027 還有 ${d} 天` : '今晚，跨進 2027', sep = d >= 1 ? ' ' : '・';
+  return { lead, sep, hms, text: lead + sep + hms };
+}
+/** 下一次要換秒數的時間點（伺服器時間的下一個整秒＋一點點緩衝，避免計時器早到一格）；沒有要跑時回 null */
+export function nextSecond(ms, slack = 20) { return countdownParts(ms) ? ms + (1000 - ms % 1000) + slack : null; }
 /** 下一個要重新檢查的時間點（期間開始、倒數開始、跨年、期間結束、台灣隔天 00:00）；期間結束後回 null */
 export function nextBoundary(ms) {
   if (ms >= T.END) return null;
