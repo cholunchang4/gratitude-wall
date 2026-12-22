@@ -34,9 +34,9 @@ export function titleText(tt) {
 /** 卡片作者要不要顯示（匿名、假面、沒有作者 id 的卡不顯示） */
 export const showsEquip = (msg) => !!(msg && msg.authorKey && !msg.anonymous);
 
-// 卡寬估算（給 app.js scCalcWidth）：稱號膠囊＋徽章＋間距，最多 56（都乘卡片縮放 s）。只用 canvas 量字，不碰版面
+// 卡寬估算（給 app.js scCalcWidth）：稱號膠囊＋徽章＋間距，最多 62（6.7.8 起；原 56）（都乘卡片縮放 s）。只用 canvas 量字，不碰版面
 let measureCtx = null;
-export const EQ_MAX_EXTRA = 56;
+export const EQ_MAX_EXTRA = 62;   // 6.7.8：徽章放大 6px，上限同步 56→62
 export function equipWidth(eq, s = 1, measure) {
   const t = titleText(eq.tt);
   if (!t && !eq.bd) return 0;
@@ -49,10 +49,10 @@ export function equipWidth(eq, s = 1, measure) {
     }
     w += tw + 12 * s + 2 * s;   // 左右內距 6＋6、和名字的間距 2
   }
-  if (eq.bd) w += 14 * s + 2 * s;
+  if (eq.bd) w += 20 * s + 2 * s;   // 6.7.8 徽章 14→20
   return Math.min(w, EQ_MAX_EXTRA * s);
 }
-const BADGE_SVG = '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><circle cx="30" cy="30" r="26" fill="#fff3e2" stroke="#e9a23b" stroke-width="3"/><path d="M16 30h28a14 14 0 0 1-28 0z" fill="#c9184a"/><circle cx="25" cy="27" r="5" fill="#fff"/><circle cx="35" cy="27" r="5" fill="#ffd1dc"/></svg>';
+const BADGE_SVG = '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><circle cx="30" cy="24" r="22" fill="#ffcf5a" stroke="#3a1a0c" stroke-width="2.5"/><circle cx="30" cy="22" r="14" fill="#fff0b8"/><g fill="#fff8ea" stroke="#fff8ea" stroke-width="6" stroke-linejoin="round"><circle cx="20" cy="26" r="7.5"/><circle cx="40" cy="26" r="7.5"/><circle cx="30" cy="21.5" r="8"/><path d="M5 30h50c0 12-11 21-25 21S5 42 5 30z"/><path d="M21 50h18l-2 6H23z"/></g><ellipse cx="30" cy="30" rx="24" ry="6" fill="#fbe3bf" stroke="#3a1a0c" stroke-width="3"/><circle cx="20" cy="26" r="7.5" fill="#fff" stroke="#3a1a0c" stroke-width="2.6"/><circle cx="40" cy="26" r="7.5" fill="#fff" stroke="#3a1a0c" stroke-width="2.6"/><circle cx="30" cy="21.5" r="8" fill="#ff8fb0" stroke="#3a1a0c" stroke-width="2.6"/><path d="M5 30h50c0 12-11 21-25 21S5 42 5 30z" fill="#d4163f" stroke="#3a1a0c" stroke-width="3" stroke-linejoin="round"/><path d="M21 50h18l-2 6H23z" fill="#a50f31" stroke="#3a1a0c" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 35q2 7 9 10" stroke="#ff8aa3" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
 /** 名字旁的稱號＋徽章（HTML，固定內容＋escape 過的稱號） */
 export function nameExtraHtml(eq) {
   let h = '';

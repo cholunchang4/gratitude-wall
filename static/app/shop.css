@@ -599,11 +599,11 @@ body.is-paused .sh-overlay, body.is-paused .sh-overlay *, body.is-paused .sh-ove
    ========================================================================== */
 .eq-tt { flex: 0 1 auto; min-width: 0; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 calc(6px * var(--s, 1)); border-radius: 999px;
   font-size: max(10px, calc(10px * var(--s, 1))); font-weight: 700; line-height: 1.6; background: rgba(255,241,214,.92); color: #7a4300; box-shadow: inset 0 0 0 1px rgba(196,140,60,.35); }
-.eq-bd { flex: none; display: inline-grid; place-items: center; width: max(14px, calc(14px * var(--s, 1))); height: max(14px, calc(14px * var(--s, 1))); }
+.eq-bd { flex: none; display: inline-grid; place-items: center; width: max(14px, calc(20px * var(--s, 1))); height: max(14px, calc(20px * var(--s, 1))); }   /* 6.7.8：14→20（和頭像 22 同列不撐高；比稱號膠囊 16 略大） */
 .eq-bd svg { width: 100%; height: 100%; }
 .author .eq-tt, .author .eq-bd { margin-left: 2px; }
 .author:has(.eq-tt, .eq-bd) > span:first-of-type { flex-shrink: 0; max-width: 9em; }   /* 名字優先，空間不夠時先縮稱號 */
-.lr-head .eq-tt { margin-left: 6px; font-size: 11px; vertical-align: 1px; } .lr-head .eq-bd { margin-left: 4px; width: 14px; height: 14px; vertical-align: -2px; }
+.lr-head .eq-tt { margin-left: 6px; font-size: 11px; vertical-align: 1px; } .lr-head .eq-bd { margin-left: 4px; width: 18px; height: 18px; vertical-align: -4px; }   /* 6.7.8：14→18 */
 /* 頭像光環：細細一圈（不閃、不動） */
 .eq-ha-dawn .av, .pav.eq-ha-dawn { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #ffc0a8, 0 0 6px 2px rgba(255,190,160,.55); }
 .eq-ha-candle .av, .pav.eq-ha-candle { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #ff9a4a, 0 0 6px 2px rgba(255,150,70,.5); }
@@ -775,7 +775,7 @@ body:has(.lxp, .pc-overlay, #themePicker:not([hidden]), .sh-overlay) .exp-card {
 .pv-lr::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: #e3aebd; }
 .pv-lr .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 13px var(--font); }
 .pv-lr .h { font-size: 13px; color: #5b5b66; line-height: 1.5; } .pv-lr .h b { color: #2b2b33; } .pv-lr .h .to { color: #9f1239; font-weight: 700; }
-.pv-lr .h .eq-tt { margin-left: 6px; font-size: 11px; vertical-align: 1px; } .pv-lr .h .eq-bd { margin-left: 4px; width: 14px; height: 14px; vertical-align: -2px; display: inline-grid; }
+.pv-lr .h .eq-tt { margin-left: 6px; font-size: 11px; vertical-align: 1px; } .pv-lr .h .eq-bd { margin-left: 4px; width: 18px; height: 18px; vertical-align: -4px; display: inline-grid; }   /* 6.7.8：14→18 */
 .pv-lr .t { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: #2b2b33; } .pv-lr time { font-size: 12px; color: #5b5b66; }
 /* 還沒上架（光印、節日小物） */
 .pv-later { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1.5px dashed #e3c08e; font: 600 14px/1.6 var(--font); color: var(--sh-muted); text-align: center; }

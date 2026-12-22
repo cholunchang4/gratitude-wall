@@ -3,7 +3,7 @@
 // 三段：days（～12/30）／lastday（12/31 00:00～22:59:59）／lasthour（23:00～23:59:49，票根換成 MM:SS 倒數）。
 // 文字＝創意總監定稿（design/跨年煙火預告/文案.md 第 6 節「推薦 B」）；樣式＝美術總監（newyear-tease.css，原 design/跨年煙火預告/preview.css）。
 // 收起：本機記住「在哪一段收起的」（localStorage nyp-closed-v1）；換段時重新出現一次。
-// 「加到行事曆」：在本機產生 .ics 下載（12/31 23:55 提醒），不連任何外部服務、不送出任何資料。
+// 「加到行事曆」：6.7.8 起開 Google 行事曆新增活動頁（12/31 23:55～00:05，使用者按儲存才加入）；原本的本機 .ics 下載（buildIcs）保留不用。
 import { T, phaseAt } from './newyear-time.js';
 
 export const STAGE_AT = Object.freeze({
@@ -59,6 +59,13 @@ function icsFold(line) {
   return out.join('\r\n ');
 }
 function icsStamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+/** 6.7.8 Google 行事曆「新增活動」網址（卓倫 12-22：.ics 只會跳存檔視窗，沒有真的加到 Google）：
+ *  開 calendar.google.com 的新增頁、已填好 12/31 23:55～1/1 00:05（台灣）、標題、說明＋感謝牆網址；使用者按「儲存」才會加入，不送出任何其他資料。 */
+export function gcalUrl(url) {
+  const start = T.MIDNIGHT - 5 * 60e3, end = T.MIDNIGHT + 5 * 60e3;
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: '打開感謝牆', dates: icsStamp(start) + '/' + icsStamp(end), details: TEXT.days.body.join('') + '\n' + url, ctz: 'Asia/Taipei' });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
 /** 行事曆檔內容：12/31 23:55～1/1 00:05（台灣），開始時提醒；url＝感謝牆網址 */
 export function buildIcs(url, stampMs) {
   const start = T.MIDNIGHT - 5 * 60e3, end = T.MIDNIGHT + 5 * 60e3;
@@ -175,13 +182,9 @@ export function createNyTease(opts) {
     if (dlg.open) { from = null; dlg.close(); }
     if (opts.focusComposer) opts.focusComposer();
   }
-  function ics() {
+  function ics() {   // 6.7.8：改開 Google 行事曆新增頁（新分頁）；buildIcs 保留不用
     const url = new URL('./', location.href).href.split('#')[0];
-    const blob = new Blob([buildIcs(url, opts.nowMs())], { type: 'text/calendar;charset=utf-8' });
-    const a = doc.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'gratitude-wall-2027.ics'; a.hidden = true;
-    doc.body.append(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    window.open(gcalUrl(url), '_blank', 'noopener');
   }
 
   $('nypX').addEventListener('click', collapse);
