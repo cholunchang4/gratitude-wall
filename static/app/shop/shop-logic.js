@@ -3,6 +3,7 @@
 // 時間一律台灣時間（UTC+8，沒有日光節約）：台灣日數 floor((ms + 8h) / 1 天)，和額度格子同一個公式。
 import { T, fmt } from './shop-text.js';
 import { SHOP_THEMES, FX_STYLES } from './shop-catalog.js';
+import { PERK_FXS, PERK_THEMES } from '../fb/perks-logic.js';   // 6.7.10：管理員自動擁有不含得獎人專屬
 
 export const DAY = 86400000;
 const TPE = 8 * 3600000;
@@ -64,10 +65,38 @@ export function invState(e, now) {
   const u = e && Number.isFinite(e.u) ? e.u : 0;
   return { perm: n === -1, count: n > 0 ? n : 0, until: u > now ? u : 0, expiredAt: u && u <= now ? u : 0, any: n === -1 || n > 0 || u > now };
 }
+// ---------------------------------------------------------------- 6.7.10 管理員擁有小舖全部商品（卓倫 12-23 長期規則）
+// 「虛擬擁有」：不寫 inv。管理員的前台把 shop/items 裡每一個擁有的東西 g 都當成永久擁有（n = -1），
+// 不看上下架、檔期、限量、已售完；以後新上架的商品只要進了 shop/items 就自動成立，不用逐項登記（也不分 ty，新 ty 一樣適用）。
+// 不含得獎人專屬（金芒／銀潮光效、金冠／銀心模板）：它們本來就不在小舖賣，這裡再擋一次，萬一後台誤上架也不會變成管理員的。
+// 光效：管理員不扣次數、不扣光點、不佔每天 1／7 天 4 的格子（fxChoices 的 ctx.admin）；規則那邊管理員發文本來就不檢查 fxd／fxw／inv。
+// 戴的東西（徽章、光環、背景、稱號）：管理員戴 u = -1（永久），規則 6.7.10 起對管理員放行（rules/build_rules.py EQUIP_SLOT）。
+/** 這件商品管理員會不會自動擁有（得獎人專屬除外） */
+export function adminOwns(it) {
+  if (!it || !validId(it.g)) return false;
+  if (PERK_FXS.has(it.g) || PERK_FXS.has(it.sku)) return false;
+  if (it.ty === 'tpl' && it.th && PERK_THEMES.has(it.th)) return false;
+  return true;
+}
+/** shop/items（normItems 之後）→ 管理員的虛擬抽屜 { g: { n: -1, adm: true } } */
+export function adminInv(items) {
+  const out = {};
+  for (const it of Object.values(items || {})) if (adminOwns(it)) out[it.g] = { n: -1, adm: true };
+  return out;
+}
+/** 畫面用的抽屜：一般同事＝自己的 inv；管理員＝自己的 inv 再蓋上虛擬擁有（同一個 g 以「永久」為準） */
+export function effectiveInv(inv, items, isAdmin) {
+  const base = inv && typeof inv === 'object' ? inv : {};
+  return isAdmin ? { ...base, ...adminInv(items) } : base;
+}
+/** 這一格抽屜是不是管理員的虛擬擁有 */
+export const isAdminOwned = (e) => !!(e && e.adm === true);
+
 /** 剩幾天：到期日（台灣日）當天＝今天到期；之前＝相差的日數 */
 export function daysLeft(u, now) { const d = tpeDay(u) - tpeDay(now); return { days: Math.max(0, d), today: d <= 0 }; }
 /** 這種買法可以買嗎：OWNED（已永久）、SOLD_OUT、CAP、NO_FUNDS（附 need）、ok */
 export function offerCheck(it, { inv = {}, bal = 0, sold = {}, bought = {}, now }) {
+  if (isAdminOwned(inv[it.g])) return { ok: false, code: 'OWNED', adm: true };   // 6.7.10 管理員：每一種買法都是「已擁有」，不會誤花光點
   const st = invState(inv[it.g], now);
   if (st.perm && (it.k === 'perm' || it.ty === 'tpl' || it.ty === 'bg' || it.ty === 'badge')) return { ok: false, code: 'OWNED' };
   if (!onSale(it, now)) return { ok: false, code: 'NOT_FOUND' };
@@ -105,8 +134,10 @@ export function buildShelves(items, { now, inv = {}, bal = 0, sold = {} }) {
     const card = { key, g: f.g, name: isTicket ? T.ticketName : f.n, ty: f.ty, fx: f.fx, th: f.th, offers, all, featured: f, ticket: isTicket,
       sh: f.sh, ord: Math.min(...offers.map(o => o.ord)), note: isTicket ? T.ticketNote : (offers.find(o => o.note) || {}).note || '',
       tag: isTicket ? fmt(T.tags.pack, { c: f.c }) : (f.k === 'rent' && f.ty === 'tpl' && all.length > 1 ? fmt(T.tags.rentFrom, { d: f.d }) : tagOf(f)),
-      own: '', ownDays: 0, ownToday: false, ownN: 0, short: 0, low: offers.some(o => lowStock(o, sold[o.sku])) };
-    if (!isTicket) {
+      own: '', ownDays: 0, ownToday: false, ownN: 0, short: 0, low: offers.some(o => lowStock(o, sold[o.sku])),
+      adm: offers.every(o => isAdminOwned(inv[o.g])) };
+    if (card.adm) card.own = 'perm';   // 6.7.10 管理員（3 次券那種跨款式的卡也算）
+    else if (!isTicket) {
       if (st.perm) card.own = 'perm';
       else if (st.until) { card.own = 'rent'; const dl = daysLeft(st.until, now); card.ownDays = dl.days; card.ownToday = dl.today; }
       else if (st.count) { card.own = 'pack'; card.ownN = st.count; }
@@ -179,7 +210,7 @@ export function drawerView(items, inv = {}, now, { lookup } = {}) {
     if (!base) continue;   // 商品資料不見了（例如後台刪掉）：抽屜不顯示，但擁有的東西規則仍認得
     const st = invState(e, now);
     const rent7 = offers.filter(o => o.k === 'rent').sort((a, b) => a.d - b.d)[0] || null;
-    const row = { g, name: base.n, ty: base.ty, fx: base.fx, th: base.th, again: rent7 && onSale(rent7, now) ? rent7 : null };
+    const row = { g, name: base.n, ty: base.ty, fx: base.fx, th: base.th, again: rent7 && onSale(rent7, now) ? rent7 : null, adm: isAdminOwned(e) };
     if (st.perm) out.perm.push({ ...row, kind: 'perm' });
     else if (st.until) { const dl = daysLeft(st.until, now); out.active.push({ ...row, kind: 'rent', until: st.until, days: dl.days, today: dl.today, n: st.count }); }
     else if (st.count) out.active.push({ ...row, kind: 'pack', n: st.count });
@@ -348,6 +379,7 @@ export function freeFxSlot(slots, size, isFree) {
 }
 /**
  * ctx = { inv, items, now, anon, theme, fxd, fxw, exists(mid), settings, free: K.BANK.fx.free, quota: { per_day, per_week, window_days } }
+ *   admin?（6.7.10 管理員：不受每天 1／7 天 4 限制、送出時不佔格子不扣次數；inv 要先用 effectiveInv 蓋上虛擬擁有）
  * 回傳 { opts: [{ g, style, name, n, free, disabled }], block: ''|'day'|'week'|'theme', nextAt, note }
  */
 export function fxChoices(ctx) {
@@ -359,17 +391,22 @@ export function fxChoices(ctx) {
   }
   const names = {};
   for (const it of Object.values(ctx.items || {})) if (it.ty === 'fx' && !names[it.g]) names[it.g] = T.fxNames[it.fx] || it.n;
+  const admOpts = [];
   for (const [g, e] of Object.entries(ctx.inv || {})) {
     const st = invState(e, now), style = fxStyleOf(g);
-    if (!style || style === 'frost' || !st.count || s.off[g]) continue;
+    if (!style || style === 'frost' || s.off[g]) continue;
+    if (isAdminOwned(e)) { if (!PERK_FXS.has(g)) admOpts.push({ g, style, name: names[g] || T.fxNames[style] || g, n: 0, free: false, adm: true }); continue; }   // 6.7.10
+    if (!st.count) continue;
     opts.push({ g, style, name: names[g] || T.fxNames[style] || g, n: st.count, free: false });
   }
   opts.sort((a, b) => (a.free === b.free ? 0 : a.free ? 1 : -1));
+  opts.unshift(...admOpts);
   // 6.6.6 得獎人專屬光效（ctx.perks＝fb/perks-logic.js fxOptions）：排最前面；不受每天 1／7 天 4 限制、不扣次數；匿名不能用、管理員模板不能加
   const perkOpts = (ctx.perks || []).filter(p => p && p.g && !s.off[p.g]).map(p => ({ g: p.g, style: p.style || fxStyleOf(p.g), name: p.name || T.fxNames[p.style] || p.g, n: 0, free: false, perk: true }));
   opts.unshift(...perkOpts);
   let block = '', nextAt = 0;
   if (ADMIN_THEMES.has(ctx.theme)) block = 'theme';
+  else if (ctx.admin) { /* 6.7.10 管理員：不受每天 1／7 天 4 限制 */ }
   else {
     const today = tpeDay(now);
     const d = freeFxSlot(ctx.fxd, q.per_day, (x) => !(Number(x.d) >= today) || !exists(x.m));
@@ -381,7 +418,7 @@ export function fxChoices(ctx) {
       nextAt = ts.length ? Math.min(...ts) + q.window_days * DAY + MARGIN : now + DAY;
     }
   }
-  for (const o of opts) o.disabled = o.perk ? (block === 'theme' || !!ctx.anon) : (!!block || (ctx.anon && !o.free));
+  for (const o of opts) o.disabled = o.perk || o.adm ? (block === 'theme' || !!ctx.anon) : (!!block || (ctx.anon && !o.free));
   const note = block === 'day' ? T.picker.day : block === 'week' ? fmt(T.picker.week, { date: fmtShort(nextAt) }) : block === 'theme' ? T.picker.theme : ctx.anon ? T.picker.anon : '';
   return { opts, block, nextAt, note };
 }
@@ -396,6 +433,7 @@ export function fxCreatePaths(ctx) {
   const o = ch.opts.find(x => x.g === g);
   if (!o || o.disabled) return null;
   if (o.perk) return { msgFx: g, mine: {}, updates: {}, perk: true };   // 6.6.6 專屬光效：不佔格子、不扣次數（卡片的 py 由 shop-writes.js 填）
+  if (ctx.admin) return { msgFx: g, mine: {}, updates: {}, adm: true };   // 6.7.10 管理員：任何光效都不佔格子、不扣次數（規則對管理員發文不檢查 fxd／fxw／inv）
   const q = ctx.quota || { per_day: 1, per_week: 4, window_days: 7 }, now = ctx.now, today = tpeDay(now), exists = ctx.exists || (() => true);
   const di = freeFxSlot(ctx.fxd, q.per_day, (x) => !(Number(x.d) >= today) || !exists(x.m));
   const wi = freeFxSlot(ctx.fxw, q.per_week, (x) => Number(x.t) < now - q.window_days * DAY - MARGIN || !exists(x.m));

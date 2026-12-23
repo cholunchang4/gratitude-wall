@@ -78,7 +78,8 @@ export function createComposeIdea(o) {
 
   const nowMs = () => (o.nowMs ? o.nowMs() : Date.now());
   function refresh() {
-    const e = o.inv ? ((o.inv() || {})[IDEA_ITEM]) : entry;
+    const src = o.inv ? o.inv() : null;   // 6.7.10：有小舖時用小舖的抽屜（管理員的虛擬擁有在那裡），還沒讀到時用自己監聽的
+    const e = (src && src[IDEA_ITEM]) || entry;
     const has = invState(e, nowMs()).any;
     if (has === owned && btn.hidden === !has) return;
     owned = has; btn.hidden = !has;
@@ -88,6 +89,8 @@ export function createComposeIdea(o) {
     try { off = onValue(ref(o.db, `inv/${o.meId}/${IDEA_ITEM}`), (s) => { entry = s.val(); refresh(); }, () => { entry = null; refresh(); }); }
     catch (e) { off = null; }
   }
+
+  if (o.inv && win) win.addEventListener('shop:inv', () => refresh());   // 6.7.10：小舖的抽屜（含管理員虛擬擁有）變了
 
   const maxLen = () => (input.maxLength > 0 ? input.maxLength : 0);
   const ctx = (idea) => (o.maxWords

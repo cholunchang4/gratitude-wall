@@ -33,7 +33,7 @@ export function createShopApp(d) {
   let ui = null, picker = null;
   // 開店時間（後端 bankSpend 也檢查，I6）：開關提早打開時，時間沒到前端也顯示暫停營業
   const openAt = Number(BANK.shop && BANK.shop.openAt) || 0;
-  const api = createShopApi({ db: d.session.db, meId: d.session.meId, call, onChange: (k) => onData(k), nowMs: d.nowMs, openAt });
+  const api = createShopApi({ db: d.session.db, meId: d.session.meId, call, onChange: (k) => onData(k), nowMs: d.nowMs, openAt, isAdmin: !!d.session.isAdmin });   // 6.7.10 管理員擁有全部商品
   const eqv = createEquipView({ get: (uid) => (api.st.equip || {})[uid], nowMs: d.nowMs });
   const fx = createFx({ wall: d.wall, settings: () => api.st.fx, nowMs: d.nowMs, eventOn: d.eventOn });
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -41,7 +41,7 @@ export function createShopApp(d) {
   const quota = () => ({ per_day: (BANK.fx && BANK.fx.per_day) || 1, per_week: (BANK.fx && BANK.fx.per_week) || 4, window_days: (BANK.fx && BANK.fx.window_days) || 7 });
   const themeMap = () => BANK.shop_themes || SHOP_THEMES;
   const fxCtx = () => ({ now: d.nowMs(), inv: api.st.inv, items: api.st.items, fxd: api.st.fxd, fxw: api.st.fxw, exists: d.msgExists || (() => true),
-    settings: api.st.fx, free: free(), quota: quota(), themes: themeMap(),
+    settings: api.st.fx, free: free(), quota: quota(), themes: themeMap(), admin: !!d.session.isAdmin,
     perks: d.perkFx ? d.perkFx() : [], perkHeld: d.perkHeld ? d.perkHeld() : {} });   // 6.6.6 得獎人專屬光效（選項）與持有年份（發文時填 py）
 
   // 6.6 預覽用的「你」：頭像照片與說明書寫了幾格（pc）。照片優先用撰寫區自己的頭像（T098 已經下載好的）；沒有時每次打開小舖讀一次 avs（約 5KB，沒有頭像時只有幾個位元組）；換頭像、改說明書，下次打開就跟上
@@ -105,7 +105,7 @@ export function createShopApp(d) {
       const affected = d.wall && [...d.wall.querySelectorAll('.message-card')].some(c => { const m = c._msg || c._lxMsg; return m && eqv.width(m, 1) > 0; });
       if (d.relayout && affected) { if (window.__shopRelayouts !== undefined) window.__shopRelayouts++; setTimeout(() => d.relayout(), 0); }
     }
-    if (k === 'inv') syncSwatches();
+    if (k === 'inv') { syncSwatches(); try { window.dispatchEvent(new CustomEvent('shop:inv')); } catch (e) { /* 略 */ } }   // 6.7.10：撰寫區靈感包入口跟著抽屜（管理員的虛擬擁有）
     if (k === 'fx') fx.redecorate();
     if (picker && (k === 'inv' || k === 'fxq' || k === 'fx' || k === 'items')) picker.refresh();
     ui.onData(k);

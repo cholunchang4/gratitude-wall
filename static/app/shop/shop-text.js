@@ -45,7 +45,8 @@ export const T = Object.freeze({
   card: {
     short: '還差 {n} 光點', owned: '已帶回家', inDrawer: '在抽屜裡', rentLeft: '租用中・剩 {d} 天', rentToday: '今天到期', packLeft: '還有 {n} 次',
     lowStock: '這批還有不多', aria: '{name}，{tag}，{p} 光點', ariaOwned: '，已帶回家', ariaDrawer: '，在抽屜裡',
-    play: '看動態',   // 6.7.4 光效商品縮圖右下的提示（暫定文案，待創意總監過目；只是視覺提示，aria-hidden）
+    play: '看動態',
+    admOwned: '已擁有', ariaAdm: '，已擁有（管理員）',   // 6.7.10 管理員自動擁有全部商品   // 6.7.4 光效商品縮圖右下的提示（暫定文案，待創意總監過目；只是視覺提示，aria-hidden）
   },
   tags: { once: '單次', pack: '{c} 次', rent: '租 {d} 天', rentFrom: '租 {d} 天', days: '{d} 天', perm: '永久', badge: '{d} 天', free: '這一季人人都有' },
   // 5. 商品詳情
@@ -70,6 +71,8 @@ export const T = Object.freeze({
     optOwned: '已帶回家', optBadge: '戴 {d} 天', optBadgeSub: '到 {date}',
     btnOnce: '用 {p} 光點換一次{name}', btnPack: '用 {p} 光點換 {c} 次{name}', btnRent: '用 {p} 光點租 {d} 天', btnPerm: '用 {p} 光點帶回家', btnBadge: '用 {p} 光點戴上 {d} 天',
     btnOwned: '已帶回家',
+    admBtn: '已擁有', admNote: '管理員自動擁有小舖全部商品，不用花光點。',   // 6.7.10
+    admFxRule: '管理員：不限次數、不扣光點，也不受每天 1 張、7 天 4 張的限制。',
     bal: '光瓶裡有 {n} 光點', shortBtn: '還差 {n} 光點', shortNote: '不急，光瓶會跟著每一句謝謝，慢慢亮起來。',
     closeAria: '關閉', previewAria: '預覽', optsAria: '買法',
   },
@@ -107,6 +110,7 @@ export const T = Object.freeze({
     rent: '租用中・剩 {d} 天', rentToday: '今天到期', until: '到 {date}', pack: '還有 {n} 次', packSub: '次數不會過期',
     badge: '戴著・剩 {d} 天', badgeSub: '同時只能戴 1 枚', expired: '{date} 到期', again: '再租 {d} 天・{p}', use: '用在下一張卡', off: '取下',
     empty: '抽屜還空著。先去「試試看」那一排逛逛？',
+    admSub: '管理員・自動擁有', admFx: '管理員・不限次數',   // 6.7.10
   },
   // 9. 別人的光效：只看靜態
   fxSet: {
@@ -120,6 +124,7 @@ export const T = Object.freeze({
   picker: {
     h: '這張卡的光效', none: '不用光效', left: '還有 {n} 次', chip: '{name}・還有 {n} 次', chipFree: '{name}',
     freeSub: '這一季人人都有，匿名卡也能用',
+    admSub: '管理員・不限次數、不扣光點',   // 6.7.10
     perkSub: '得獎人專屬・不限次數、不扣光點', perkAnon: '匿名卡不能用得獎人專屬光效（大家會認出是你）。',   // 6.6.6 暫稿
     day: '今天已經送出 1 張光效卡了，明天就能再用。（每天 1 張、7 天 4 張）',
     week: '這 7 天已經送出 4 張光效卡了，{date} 起就能再用。（每天 1 張、7 天 4 張）',

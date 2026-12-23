@@ -41,6 +41,7 @@ export function createShopUI(o) {
   // ---------------------------------------------------------------- 資料
   const items = () => { const v = api.st.items || {}; const out = {}; for (const [k, it] of Object.entries(v)) if (!st.gone.has(k)) out[k] = it; return out; };
   const inv = () => api.st.inv || {};
+  const admOwned = (e) => !!(L.isAdminOwned && L.isAdminOwned(e));   // 6.7.10（舊快取的 shop-logic.js 沒有這個函式時當作不是）
   const bal = () => api.balance;
   const allItemsForLookup = () => ({ ...L.normItems(DEFAULT_ITEMS), ...(api.st.items || {}) });
   const isOpen = () => api.shopOpen && Object.keys(items()).length > 0;
@@ -326,7 +327,7 @@ export function createShopUI(o) {
   }
   // 新手推薦：沒有螢火推螢火；已經有螢火（次數）就推流光；兩樣都有就不推
   function recommend(sh) {
-    const has = (g) => L.invState(inv()[g], now()).count > 0;
+    const has = (g) => L.invState(inv()[g], now()).count > 0 || admOwned(inv()[g]);   // 6.7.10 管理員不推銷
     if (!has('fx_firefly')) return sh.try.find(c => c.key === 'fx_firefly@try') || null;
     if (!has('fx_stream')) return sh.try.find(c => c.key === 'fx_stream@try') || null;
     return null;
@@ -336,16 +337,17 @@ export function createShopUI(o) {
   }
   function itemCardHtml(c) {
     // 櫥窗期 shelves() 不看擁有、不算還差（c.own、c.short 都是空的）
-    const ownTxt = c.own === 'perm' ? T.card.owned : c.own === 'rent' ? (c.ownToday ? T.card.rentToday : fmt(T.card.rentLeft, { d: c.ownDays })) : c.own === 'pack' ? fmt(T.card.packLeft, { n: c.ownN }) : '';
-    const price = c.own === 'perm' ? `<span class="price">${esc(T.card.owned)}</span>` : c.own ? `<span class="price">${esc(ownTxt)}</span>` : `<span class="price">${dot()}${c.featured.p}<small>${esc(T.bottleUnit)}</small></span>`;
+    const permTxt = c.adm ? T.card.admOwned : T.card.owned;   // 6.7.10 管理員：「已擁有」
+    const ownTxt = c.own === 'perm' ? permTxt : c.own === 'rent' ? (c.ownToday ? T.card.rentToday : fmt(T.card.rentLeft, { d: c.ownDays })) : c.own === 'pack' ? fmt(T.card.packLeft, { n: c.ownN }) : '';
+    const price = c.own === 'perm' ? `<span class="price">${esc(permTxt)}</span>` : c.own ? `<span class="price">${esc(ownTxt)}</span>` : `<span class="price">${dot()}${c.featured.p}<small>${esc(T.bottleUnit)}</small></span>`;
     const short = c.short && c.own !== 'perm' ? `<span class="short">${esc(fmt(T.card.short, { n: c.short }))}</span>` : '';
     const where = T.where[whereOf(c.featured)[1]];
-    const aria = fmt(T.card.aria, { name: c.name, tag: c.tag, p: c.featured.p }) + (c.own === 'perm' ? T.card.ariaOwned : c.own ? T.card.ariaDrawer : '') + fmt(T.whereAria, { w: where });
+    const aria = fmt(T.card.aria, { name: c.name, tag: c.tag, p: c.featured.p }) + (c.adm ? T.card.ariaAdm : c.own === 'perm' ? T.card.ariaOwned : c.own ? T.card.ariaDrawer : '') + fmt(T.whereAria, { w: where });
     const isHl = !!st.rec && st.rec.key === c.key;
     const ctx = st.pctx || pctx();
     const isFx = !!(c.featured && c.featured.ty === 'fx');   // 6.7.4 光效 v2：縮圖自己會動＋右下「看動態」（只是視覺提示，點了就是打開詳情）
     return `<li><button class="pc-item${c.own === 'perm' ? ' is-owned' : ''}${isHl ? ' is-hl' : ''}${isPreview() ? ' is-pre' : ''}" type="button" data-sh="item" data-key="${esc(c.key)}" aria-label="${esc(aria)}">`
-      + `<span class="th${isFx ? ' is-fx' : ''}">${realThumb(c, ctx)}${c.own ? `<span class="own">${ic('check')}${esc(c.own === 'perm' ? T.card.owned : T.card.inDrawer)}</span>` : ''}${whereHtml(c.featured)}${isFx ? `<span class="pv-play" aria-hidden="true">${esc(T.card.play)}</span>` : ''}</span>`
+      + `<span class="th${isFx ? ' is-fx' : ''}">${realThumb(c, ctx)}${c.own ? `<span class="own">${ic('check')}${esc(c.own === 'perm' ? permTxt : T.card.inDrawer)}</span>` : ''}${whereHtml(c.featured)}${isFx ? `<span class="pv-play" aria-hidden="true">${esc(T.card.play)}</span>` : ''}</span>`
       + `<span class="meta"><h4>${esc(c.name)}</h4><span class="sh-chip${c.featured.k === 'perm' ? ' is-perm' : ''}">${typeIcon(c.featured)}${esc(c.tag)}</span>`
       + (c.note ? `<span class="note">${esc(c.note)}</span>` : '') + (c.low ? `<span class="low">${esc(T.card.lowStock)}</span>` : '')
       + `<span class="row">${price}${short}</span></span></button></li>`;
@@ -480,7 +482,9 @@ export function createShopUI(o) {
     const stage = `<div class="pd-stage pv-st${it.ty === 'fx' && view === 'wall' ? ' is-wall' : ''}">${previewStage(it, view, d, ctx)}${ctx.demo ? `<span class="demo">${esc(T.detail.demoTag)}</span>` : ''}<span class="cap">${esc(capOf(it.ty, view))}</span>${replayBtn}</div>`;
     const left = (seg || cmpBtn ? `<div class="pv-top">${seg}${cmpBtn}</div>` : '') + chipsHtml(it, d) + stage + whoHtml(it.ty);
     // ---- 右欄：類型、名稱、故事、3 條規則、買法、按鈕
-    const rules = it.ty === 'fx' ? T.detail.fxRules.map((r, i) => [i === 0 ? 'check' : i === 1 ? 'clock' : 'lock', i === 0 ? fmt(r, { n: own.count }) : r])
+    const adm = !look && admOwned(inv0[it.g]);   // 6.7.10 管理員自動擁有
+    const rules = it.ty === 'fx' && adm ? [['check', T.detail.admFxRule], ['lock', T.detail.fxRules[2]]]
+      : it.ty === 'fx' ? T.detail.fxRules.map((r, i) => [i === 0 ? 'check' : i === 1 ? 'clock' : 'lock', i === 0 ? fmt(r, { n: own.count }) : r])
       : it.ty === 'tpl' ? T.detail.tplRules.map((r, i) => [['clock', 'repeat', 'home'][i], r])
         : (T.rules[it.ty] || [T.detail.otherRules[it.ty] || '']).map((r, i) => [(RULE_ICONS[it.ty] || [])[i] || 'check', r]);
     const optsHtml = offers.map(x => {
@@ -492,6 +496,7 @@ export function createShopUI(o) {
     let cta;
     if (later) cta = `<div class="pv-later"><b>${esc(T.later.h)}</b>${esc(T.later.p)}</div>`;
     else if (pre) cta = `<button class="sk-btn primary pre-cta" type="button" disabled aria-disabled="true">${ic('cal')}${esc(T.pre.cta)}</button><p class="short">${esc(T.pre.ctaNote)}</p>`;
+    else if (chk.code === 'OWNED' && chk.adm) cta = `<button class="sk-btn primary" type="button" disabled aria-disabled="true">${esc(T.detail.admBtn)}</button><p class="short">${esc(T.detail.admNote)}</p>`;   // 6.7.10
     else if (chk.code === 'OWNED') cta = `<button class="sk-btn primary" type="button" disabled aria-disabled="true">${esc(T.detail.btnOwned)}</button>`;
     else if (chk.code === 'NO_FUNDS') cta = `<button class="sk-btn primary" type="button" disabled aria-disabled="true">${esc(fmt(T.detail.shortBtn, { n: chk.need }))}</button><p class="short">${esc(T.detail.shortNote)}</p>`;
     else if (!chk.ok) cta = `<button class="sk-btn primary" type="button" disabled aria-disabled="true">${esc(tx.btn)}</button><p class="short">${esc(L.errorView(chk.code, { max: chk.max }).text)}</p>`;
@@ -502,7 +507,7 @@ export function createShopUI(o) {
       + `<div class="pd-pre">${left}</div>`
       + `<div class="pd-info">${chip}<h2 id="pdT">${esc(c.ticket ? T.ticketName : c.name)}</h2><p class="story">${esc(c.ticket ? T.ticketStory : it.story)}</p>`
       + `<ul>${rules.map(([i, r]) => `<li>${ic(i)}<span>${esc(r)}</span></li>`).join('')}</ul>`
-      + (offers.length > 1 || c.ticket ? `<div class="pd-opts" role="radiogroup" aria-label="${esc(T.detail.optsAria)}">${optsHtml}</div>` : one)
+      + (adm ? '' : offers.length > 1 || c.ticket ? `<div class="pd-opts" role="radiogroup" aria-label="${esc(T.detail.optsAria)}">${optsHtml}</div>` : one)
       + (d.err ? `<p class="err" role="alert">${ic('alert')}<span>${esc(d.err)}</span></p>` : '')
       + `<div class="pd-cta">${cta}</div></div></section>`;
     d.layer.el.innerHTML = box;
@@ -633,7 +638,7 @@ export function createShopUI(o) {
     const active = d.active.map(r => r.kind === 'rent'
       ? row(r, r.ty === 'badge' ? `<span class="left">${esc(r.today ? T.drawer.rentToday : fmt(isWorn(r) ? T.drawer.badge : T.drawer.rent, { d: r.days }))}</span>　${esc(T.drawer.badgeSub)}` : `${wearSub(r)}<span class="left">${esc(r.today ? T.drawer.rentToday : fmt(T.drawer.rent, { d: r.days }))}</span>　${esc(fmt(T.drawer.until, { date: L.fmtDate(r.until) }))}`, useBtn(r))
       : row(r, `<span class="left">${esc(fmt(T.drawer.pack, { n: r.n }))}</span>　${esc(T.drawer.packSub)}`, useBtn(r))).join('');
-    const perm = d.perm.map(r => row(r, wearSub(r) + esc(r.ty === 'tpl' ? T.tags.perm : (Object.values(items()).find(x => x.g === r.g && x.note) || {}).note || T.tags.perm), useBtn(r))).join('');
+    const perm = d.perm.map(r => row(r, wearSub(r) + esc(r.adm ? (r.ty === 'fx' ? T.drawer.admFx : T.drawer.admSub) : r.ty === 'tpl' ? T.tags.perm : (Object.values(items()).find(x => x.g === r.g && x.note) || {}).note || T.tags.perm), useBtn(r))).join('');
     const exp = d.expired.map(r => row(r, esc(fmt(T.drawer.expired, { date: L.fmtShort(r.until) })), r.again ? `<button class="sk-btn light" type="button" data-sh="again" data-sku="${esc(r.again.sku)}">${esc(fmt(T.drawer.again, { d: r.again.d, p: r.again.p }))}</button>` : '', 'is-expired')).join('');
     const empty = !active && !perm && !exp;
     const rm = o.reducedMotion && o.reducedMotion();

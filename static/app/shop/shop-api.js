@@ -6,6 +6,7 @@
 import { ref, onValue, update } from '../../vendor/firebase-sdk.js';
 import { FIREBASE_CONFIG, EMULATOR } from '../fb/firebase-config.js';
 import { normItems, fxSettings } from './shop-logic.js';
+import * as SL from './shop-logic.js';   // 6.7.10 effectiveInv：用命名空間取，上線時舊快取的 shop-logic.js 沒有這個函式也不會讓整頁載入失敗
 import { forgetOpened } from '../bank-day.js';   // 6.7 省錢 B
 
 const REGION = 'asia-southeast1';
@@ -43,15 +44,18 @@ export function makeCallable({ user, emulator = false, fetchFn = (...a) => fetch
 }
 
 /**
- * o = { db, meId, call（makeCallable 的結果）, onChange(kind) }
+ * o = { db, meId, call（makeCallable 的結果）, onChange(kind), isAdmin? }
+ * 6.7.10：isAdmin 時 st.inv＝自己的 inv 蓋上「小舖全部商品永久擁有」（effectiveInv）；真正的 inv 在 st.invRaw。
  * kind：'wallet'|'ledger'|'inv'|'items'|'sold'|'cfg'|'fx'|'fxq'|'status'
  * 讀不到（規則還沒部署、離線）時 ok 對應的欄位是 false，畫面自己降級。
  */
 export function createShopApi(o) {
-  const st = { wallet: null, ledger: {}, ledgerOk: false, ledgerLimit: LEDGER_PAGE, inv: {}, items: {}, itemsOk: false, sold: {},
+  const st = { wallet: null, ledger: {}, ledgerOk: false, ledgerLimit: LEDGER_PAGE, inv: {}, invRaw: {}, items: {}, itemsOk: false, sold: {},
     cfg: {}, fx: fxSettings(null), fxd: {}, fxw: {}, equip: {}, offs: [], ledgerOff: null };
   const fire = (k) => { try { o.onChange && o.onChange(k); } catch (e) { console.error(e); } };
   const me = o.meId;
+  const isAdmin = !!o.isAdmin;
+  const syncInv = () => { st.inv = isAdmin && SL.effectiveInv ? SL.effectiveInv(st.invRaw, st.items, true) : st.invRaw; };
   function watch(path, kind, set) {
     st.offs.push(onValue(ref(o.db, path), (s) => { set(s.val()); fire(kind); }, () => { set(null, true); fire(kind); }));
   }
@@ -66,10 +70,10 @@ export function createShopApi(o) {
   function listen() {
     if (!me) return;
     watch(`wallet/${me}`, 'wallet', (v) => { st.wallet = v && typeof v === 'object' ? v : null; });
-    watch(`inv/${me}`, 'inv', (v) => { st.inv = v && typeof v === 'object' ? v : {}; });
+    watch(`inv/${me}`, 'inv', (v) => { st.invRaw = v && typeof v === 'object' ? v : {}; syncInv(); });
     watch(`fxd/${me}`, 'fxq', (v) => { st.fxd = v || {}; });
     watch(`fxw/${me}`, 'fxq', (v) => { st.fxw = v || {}; });
-    watch('shop/items', 'items', (v, err) => { st.items = normItems(v); st.itemsOk = !err; });
+    watch('shop/items', 'items', (v, err) => { st.items = normItems(v); st.itemsOk = !err; if (isAdmin) { syncInv(); Promise.resolve().then(() => fire('inv')); } });   // 6.7.10 管理員：商品變了＝擁有的東西跟著變
     watch('shop/sold', 'sold', (v) => { st.sold = v && typeof v === 'object' ? v : {}; });
     watch('bankcfg', 'cfg', (v) => { st.cfg = v && typeof v === 'object' ? v : {}; });
     watch('settings/fx', 'fx', (v) => { st.fx = fxSettings(v); });
@@ -77,6 +81,7 @@ export function createShopApi(o) {
   }
   return {
     st,
+    isAdmin,
     listen,
     get balance() { const w = st.wallet; return w && Number.isFinite(w.b) ? w.b : (w && Number.isFinite(w.e) && Number.isFinite(w.s) ? w.e - w.s : 0); },
     get shopOpen() { return st.cfg.shopOpen === true && !(o.openAt && o.nowMs && o.nowMs() < o.openAt); },   // 開關打開＋到了開店時間（K.BANK.shop.openAt）
