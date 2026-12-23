@@ -467,6 +467,242 @@ export const K = Object.freeze({
       "story_max": 200,
       "give_batch_max": 50
     },
+    "game": {
+      "start": 4102329600000,
+      "start_placeholder": true,
+      "amounts": {
+        "g_day": 8,
+        "g_cup": 20,
+        "g_ch1": 10,
+        "g_ch": {
+          "win": 3,
+          "tie": 4,
+          "loss": 3
+        },
+        "g_win": 3,
+        "g_rv": 2,
+        "g_wk": 2,
+        "g_lamp": 10,
+        "g_ty": 3,
+        "g_warm": 5
+      },
+      "limits": {
+        "ch_day": 2,
+        "ch_week": 5,
+        "ch_month": 12,
+        "pair_7d": 1,
+        "pair_30d": 2,
+        "win_month": 4,
+        "win_pair_days": 30,
+        "win_min_clean": 2,
+        "rookie_matches": 3,
+        "rookie_days": 14,
+        "rv_month": 4,
+        "wk_week": 1,
+        "month_recurring": 66,
+        "day_total": 70,
+        "ty_month": 4,
+        "ty_workdays": 3
+      },
+      "fsl": {
+        "game_instance": "empowerment-game-ad184",
+        "parts_re": "^(?:engineer|driver)_(d[1-5]_(?:lesson|race|monday|day))$",
+        "cup_event": "cup",
+        "game_event_re": "^g_([a-z0-9]{1,20})$",
+        "score_max": 21,
+        "progress": {
+          "min_players": 20,
+          "min_x": 20,
+          "x_step": 5,
+          "min_with": 5,
+          "quick_day_ms": 180000
+        },
+        "duel": {
+          "n": 5,
+          "w_clean": 20,
+          "gap_s": 2.0,
+          "gap_r": 0.2,
+          "min_human_s": 1.0,
+          "big_x": 1.15,
+          "calm_max_s": 90,
+          "kind_max": 3,
+          "two_opt_max": 1,
+          "window_workdays": 3,
+          "open_max": 3,
+          "invite_pair_days": 7,
+          "invite_pair_max": 1,
+          "pair_day": 5,
+          "inbox_max": 10,
+          "review_h": 48,
+          "void_fast": 3,
+          "busy_ms": 1800000
+        },
+        "modes": {
+          "A": {
+            "tags": [
+              "read",
+              "rule"
+            ]
+          },
+          "B1": {
+            "tags": [
+              "rule"
+            ]
+          },
+          "B2": {},
+          "C": {
+            "tags": [
+              "read",
+              "rule"
+            ]
+          }
+        },
+        "skill": {
+          "rounds": 3,
+          "min_ms": 15000,
+          "games": [
+            "pit",
+            "early",
+            "spot",
+            "wing",
+            "sweep"
+          ]
+        },
+        "board": {
+          "min_members": 20,
+          "win_month_cap": 12,
+          "win_batch_min": 5,
+          "lamp_pair_month": 2,
+          "boards": [
+            "prog",
+            "gain",
+            "pal",
+            "lamp",
+            "win"
+          ],
+          "week_win_cap": 5,
+          "week_keep": 2
+        },
+        "retention": {
+          "challenge_days": 90,
+          "run_keep_days": 14
+        },
+        "lamp": {
+          "th": [
+            150,
+            450,
+            900,
+            1500,
+            2400
+          ],
+          "season": "s1",
+          "reward_batch": 50
+        },
+        "wk": {
+          "no_repeat_weeks": 4,
+          "max_consecutive": 2,
+          "keep_days": 14,
+          "recent_days": 14
+        },
+        "online": {
+          "stale_min": 10,
+          "gap_ms": 2000
+        },
+        "note": {
+          "codes": [
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5",
+            "n6",
+            "n7",
+            "n8"
+          ],
+          "with_turn": [
+            "n3",
+            "n8"
+          ],
+          "not_winner": [
+            "n5",
+            "n7"
+          ],
+          "coop_only": [
+            "n6"
+          ],
+          "need_review": [
+            "n4"
+          ],
+          "workdays": 3,
+          "keep_days": 14
+        },
+        "kudo": {
+          "day_max": 30,
+          "feed_h": 24,
+          "plate_days": 14,
+          "keep_days": 14
+        },
+        "stickers": [
+          "first",
+          "pal5",
+          "pal10",
+          "pal20",
+          "pacer",
+          "asker",
+          "wk4",
+          "lamp"
+        ],
+        "sticker_show_max": 3,
+        "avail": {
+          "board_max": 3,
+          "wd": 3,
+          "vias": [
+            "avail",
+            "lounge",
+            "card"
+          ]
+        },
+        "card": {
+          "warm": 5,
+          "recent": 20,
+          "pair_month": 3,
+          "min_clean": 2
+        },
+        "honor": {
+          "cb": [
+            30,
+            100,
+            250
+          ],
+          "streak_min": 3,
+          "streak_feed": [
+            3,
+            5,
+            10
+          ]
+        },
+        "holidays": [
+          "2026-12-25",
+          "2027-01-01",
+          "2027-02-04",
+          "2027-02-05",
+          "2027-02-08",
+          "2027-02-09",
+          "2027-02-10",
+          "2027-03-01",
+          "2027-04-05",
+          "2027-04-06",
+          "2027-04-30",
+          "2027-06-09",
+          "2027-09-15",
+          "2027-09-28",
+          "2027-10-11",
+          "2027-10-25",
+          "2027-12-24",
+          "2027-12-31"
+        ]
+      }
+    },
     "labels": {
       "currency": "光點",
       "wallet": "光瓶",
@@ -501,7 +737,17 @@ export const K = Object.freeze({
         "refund": "退回的光點",
         "give": "補發的東西",
         "x_del": "這張卡的光收回了",
-        "x_adm": "這筆光點收回了"
+        "x_adm": "這筆光點收回了",
+        "g_day": "季前測試第 N 天跑完了",
+        "g_cup": "曙光盃衝線了",
+        "g_ch1": "第一場車隊對練",
+        "g_ch": "陪同事跑了一場車隊對練",
+        "g_win": "這一圈先過線",
+        "g_rv": "對練後回去翻了一下",
+        "g_wk": "跑完這週的彎",
+        "g_lamp": "賽道燈全亮了",
+        "g_ty": "賽後寫了感謝卡給對手",
+        "g_warm": "車隊卡暖胎完成"
       }
     }
   },

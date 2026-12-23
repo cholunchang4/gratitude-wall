@@ -17,6 +17,7 @@ import { createTitles } from './titles.js';            // 6.6.5 年度稱號（�
 import { createYtPerks } from './yt-perks.js';         // 6.6.6 得獎人專屬模板＋光效（持有年度稱號的人才能用；公開後才出現）
 import * as PERK from './fb/perks-logic.js';           // 6.6.6
 import * as NYT from './newyear-time.js';
+import { ref as fbRef, get as fbGet } from '../vendor/firebase-sdk.js';   // 6.7.10 試玩名單閘門（fslgate；SDK 已由 fb/session.js 載入，不多下載）
 import { createNyTease } from './newyear-tease.js';   // 6.7.6 跨年煙火預告（票根＋說明視窗；12/31 23:59:50 退場）             // 6.7.1 跨年「光年」：期間、倒數小字、標題（煙火引擎 newyear.js 只在期間內動態載入）
 // 資料改由 Firebase Realtime Database 提供（fb/backend.js 把 5.5 的 api/... 對應到資料庫的讀寫與即時監聽）。
 // 等級、配額、解鎖、萬聖變身的判斷在 fb/logic.js，資料庫規則（database.rules.json）在伺服器端再強制檢查一次。
@@ -36,7 +37,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.10";   // 6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.11";   // 6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -1705,6 +1706,32 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let messagesLoaded = false;
         let rawMessages = [];                 // 依時間新到舊排序；牆面、清單的程式碼都讀這個
         const messageById = new Map();
+        // 6.7.11（fsl3）《放手的那一圈》車隊：只開給試玩名單（卓倫 12-23）。主牆開站、拿到伺服器時間後才檢查：
+        // 讀 fslgate/cfg（開放時間 start、end、all＝全員）＋自己那一筆 fslgate/list/{我}；通過才 import fsl 模組（fsl/fsl-mount.js）。
+        // 名單外、期間外、沒設定、讀不到：什麼都不載入（畫面和 6.7.10 一樣）。規則與 Functions 用同一條件再擋一次（前端只是不顯示）。
+        let fslGateStarted = false;
+        function mountFslGated() {
+            if (fslGateStarted || !SESSION || !SESSION.db || !SESSION.meId) return;
+            fslGateStarted = true;
+            const check = async () => {
+                let cfg;
+                try {
+                    cfg = (await fbGet(fbRef(SESSION.db, 'fslgate/cfg'))).val();
+                    if (!cfg || !Number.isFinite(cfg.start)) return;                           // 沒設定開放時間＝不開
+                    if (Number.isFinite(cfg.end) && nowMs() >= cfg.end) return;                 // 試玩期間已結束
+                    if (cfg.all !== true && (await fbGet(fbRef(SESSION.db, `fslgate/list/${SESSION.meId}`))).val() !== true) return;   // 不在試玩名單
+                } catch (e) { return; }                                                         // 讀不到（舊規則、斷線）＝不開，主牆照常
+                const left = cfg.start - nowMs();
+                if (left > 0) { setTimeout(check, Math.min(left + 1000, 6 * 3_600_000)); return; }   // 頁面開著跨過開放時間：時間到再檢查一次
+                import('./fsl/fsl-mount.js').then(({ mountFsl }) => {
+                    const F = mountFsl({ session: SESSION, emulator: USE_EMULATOR, nowMs: () => nowMs(), meName: () => (ME && ME.name) || BACKEND.s.nameOf(SESSION.meId),
+                        people: () => BACKEND.s.activeUsers(), avatar: (u, n, size) => skyAvatar(u, n, size), openViewer: (u, from) => PUI.openViewer(u, from), closeProfiles: () => PUI.closeAll(),
+                        writeTo: (name) => writeThanksTo(name), tools: document.querySelector('.tools'), mobileBar: document.querySelector('.switch-bar'), ext: SKY_EXT });
+                    if (USE_EMULATOR) window.__fsl = F;
+                }).catch((e) => console.error('[fsl] 車隊沒有載入，主牆照常運作', e));
+            };
+            check();
+        }
         let serverOffset = 0;                 // 伺服器時間 − 這台電腦的時間（毫秒）；判斷「今天」「新留言」「活動期間」一律用 nowMs()
         function nowMs() { return Date.now() + serverOffset; }
         function taipeiDay(ms) { return Math.floor((ms + 8 * 3600000) / 86400000); }
@@ -2052,7 +2079,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 if (USE_EMULATOR) window.__idea = idea;
             } catch (e) { console.error('[idea] 靈感包入口沒有載入，撰寫區照常運作', e); }
             for (let attempt = 1; ; attempt++) {
-                try { await BACKEND.start(); applyBootstrap(await api('GET', 'api/bootstrap')); startStream(); return; }
+                try { await BACKEND.start(); applyBootstrap(await api('GET', 'api/bootstrap')); startStream(); mountFslGated(); return; }
                 catch (e) {
                     if (e.status === 401) return;                      // showGate 已經顯示
                     if (e.status === 403) return showGate(403);

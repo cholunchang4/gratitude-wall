@@ -1,0 +1,729 @@
+/* ==========================================================================
+   感謝牆「車隊」（《放手的那一圈》社交層）樣式 v1｜美術總監 15｜2026-11-05
+   新檔：接在 app.css、people-search.css 之後載入；不改任何既有樣式。前綴 fc-（fleet crew）。
+   視覺：沿用感謝牆的白卡、圓角、品牌紅主按鈕、姓名縮寫色塊；車隊的識別色是「夜色靛」#1D2350（拾光小舖店頭同色、
+   也是遊戲的主色），加一條格旗紋。和「感謝榜」刻意分開：感謝榜＝品牌紅＋獎盃＋金色名次圈；車隊榜＝靛色＋格旗＋素面名次，
+   沒有獎盃、金銀銅。
+   1 Token　2 版頭入口　3 車隊頁外框與分頁　4 對練（開場、收件匣、邀請卡、等待、沒有成局）　5 發起精靈
+   6 對練作答　7 結果卡　8 車隊榜　9 名冊與名牌牆　10 資料卡一行　11 狀態（載入、空、錯誤、暫停）　12 手機
+   ========================================================================== */
+:root {
+  --fc-night: #1D2350; --fc-night-2: #2C3170; --fc-night-3: #3B4190;
+  --fc-ink: #2B2B33;      /* 白底 14:1 */
+  --fc-muted: #5B5B66;    /* 白底 6.6:1 */
+  --fc-tint: #F3F3FA; --fc-tint-2: #E7E8F5; --fc-line: #E1E0EC;
+  --fc-on-night: #FFFFFF; --fc-on-night-2: #CDD0F0;   /* 夜色靛上：14.5:1／9.6:1 */
+  --fc-lamp: #FFC24A; --fc-lamp-soft: #FFF3D6; --fc-lamp-ink: #6B3E00;   /* 光點：只當裝飾＋深字 7.4:1 */
+  --fc-apricot: #F4A86B;   /* 遊戲的曙光杏：只用在格旗紋與小點綴 */
+  --fc-brand: #C9184A; --fc-brand-ink: #9F1239;
+  --fc-r: 16px; --fc-r-lg: 24px;
+  --fc-sh: 0 1px 2px rgba(29,35,80,.06), 0 10px 26px -14px rgba(29,35,80,.35);
+  --fc-checker: repeating-conic-gradient(#FFFFFF 0 25%, var(--fc-night) 0 50%) 0 0 / 12px 12px;
+}
+.fc-overlay, .fc-overlay *, .fc-entry, .fc-pcline, .fc-pcline * { box-sizing: border-box; }
+.fc-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fc-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.fc-av { flex: none; display: inline-grid; place-items: center; width: var(--av, 36px); height: var(--av, 36px); border-radius: 50%; background: var(--av-bg, #0f766e);
+  color: #fff; font-size: max(13px, calc(var(--av, 36px) * .4)); font-weight: 800; letter-spacing: 0; overflow: hidden; }
+.fc-av img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- 2. 版頭入口：圓形工具鈕（和其他 .tool 一樣 44px，點擊區用 ::after 擴到 48px） ---------- */
+.tool.fc-entry { position: relative; }
+.tool.fc-entry::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
+.tool.fc-entry svg { width: 22px; height: 22px; }
+.tool.fc-entry[aria-expanded="true"] { background: var(--fc-night); color: #fff; border-color: transparent; }
+/* 有邀請：右上一顆小點（靛色＋白框，不寫數字、不用紅色）；讀屏靠 aria-label「車隊，有新的對練邀請」 */
+.fc-dot { position: absolute; right: 4px; top: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--fc-night-3); box-shadow: 0 0 0 2.5px #fff; pointer-events: none; }
+/* 手機（≤768）：放在「牆面／清單」那一列，和找同事並排 */
+.fc-entry-m { display: none; }
+@media (max-width: 768px) {
+  .tools .fc-entry { display: none; }
+  .fc-entry-m { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.9);
+    background: rgba(255,255,255,.94); box-shadow: var(--sh-1); color: #2b2b33; cursor: pointer; }
+  .fc-entry-m svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+/* ---------- 3. 車隊頁外框（全螢幕彈窗，和資料卡 .pc-overlay 同一層級）＋三個分頁 ---------- */
+.fc-overlay { position: fixed; inset: 0; z-index: 97000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(29,24,40,.48); backdrop-filter: blur(4px); }
+.fc-box { position: relative; display: flex; flex-direction: column; width: min(1120px, 100%); height: min(860px, calc(100dvh - 48px)); border-radius: var(--fc-r-lg); overflow: hidden;
+  background: #FBFAFE; color: var(--fc-ink); box-shadow: 0 30px 80px -20px rgba(20,16,48,.55); font-family: var(--font); }
+.fc-head { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 20px 28px 0;
+  background: radial-gradient(120% 140% at 0% 0%, var(--fc-night-3) 0%, var(--fc-night) 55%), var(--fc-night); color: var(--fc-on-night); }
+.fc-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--fc-checker); opacity: .9; }   /* 格旗紋 */
+.fc-title { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 2px; }
+.fc-title .fc-badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.12); color: var(--fc-apricot); }
+.fc-title .fc-badge svg { width: 24px; height: 24px; }
+.fc-title small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: .5px; color: var(--fc-on-night-2); }
+.fc-close { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+.fc-close:hover { background: rgba(255,255,255,.22); }
+.fc-tabs { grid-column: 1 / -1; display: flex; gap: 4px; margin: 6px 0 0; padding-bottom: 6px; }
+.fc-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px 14px 0 0; background: transparent;
+  color: var(--fc-on-night-2); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.fc-tab:hover { color: #fff; background: rgba(255,255,255,.06); }
+.fc-tab[aria-selected="true"] { background: #FBFAFE; color: var(--fc-night); }
+.fc-tab .fc-dot { position: static; width: 9px; height: 9px; box-shadow: 0 0 0 2px rgba(255,255,255,.5); background: var(--fc-apricot); }
+.fc-tab[aria-selected="true"] .fc-dot { background: var(--fc-night-3); box-shadow: none; }
+.fc-overlay :focus-visible { outline: 3px solid var(--fc-night-3); outline-offset: 2px; }
+.fc-head :focus-visible { outline-color: var(--fc-lamp); }
+.fc-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 28px; }
+.fc-wrap { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 20px; }
+.fc-sec { display: grid; gap: 12px; }
+.fc-sec > h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800; color: var(--fc-night); }
+.fc-sec > h3 .fc-ico { color: var(--fc-night-3); }
+.fc-sec > h3 .fc-count { margin-left: 2px; font-size: 14px; font-weight: 700; color: var(--fc-muted); }
+.fc-card { padding: 18px 20px; border-radius: var(--fc-r); background: #fff; box-shadow: var(--fc-sh), inset 0 0 0 1px var(--fc-line); }
+.fc-note { margin: 0; font-size: 14px; line-height: 1.7; color: var(--fc-muted); }
+
+/* 按鈕：主要＝感謝牆品牌紅（和「寫感謝卡」一致）；次要＝白底靛字框；成對的選擇（上場｜這次先不要）用 .fc-btn--even 一樣大一樣色 */
+.fc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; font: inherit; font-size: 16px;
+  font-weight: 800; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.fc-btn--go { background: linear-gradient(135deg, var(--action-a, #d62f45), var(--action-b, #c9184a)); color: #fff; box-shadow: 0 8px 18px -8px rgba(201,24,74,.6); }
+.fc-btn--line { background: #fff; color: var(--fc-night); box-shadow: inset 0 0 0 2px var(--fc-tint-2); }
+.fc-btn--line:hover { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-btn--even { flex: 1 1 0; background: #fff; color: var(--fc-night); box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-btn--quiet { min-height: 44px; padding: 0 12px; background: none; color: var(--fc-night-3); text-decoration: underline; text-underline-offset: 3px; }
+.fc-btn[disabled] { background: var(--fc-tint); color: #6E6E7A; box-shadow: none; cursor: not-allowed; }
+.fc-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* ---------- 4. 對練分頁 ---------- */
+/* 4.1 第一次打開的開場：左故事、右插圖（公告板＋三台小車，遊戲的 consent-art 縮成橫幅） */
+.fc-intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 24px 28px; border-radius: var(--fc-r-lg);
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--fc-tint) 100%); box-shadow: var(--fc-sh), inset 0 0 0 1px var(--fc-line); }
+.fc-intro h2 { margin: 0 0 10px; font-size: 22px; font-weight: 800; color: var(--fc-night); }
+.fc-intro p { margin: 0 0 10px; font-size: 16px; line-height: 1.8; }
+.fc-intro .fc-acts { margin-top: 14px; }
+.fc-intro figure { margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 9; background: #F3ECDF; }
+.fc-intro figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 4.2 收件匣上方固定的一行 */
+.fc-calm { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-size: 15px; font-weight: 700; }
+.fc-calm .fc-ico { color: #B7791F; }
+/* 4.3 邀請卡（被邀請的人） */
+.fc-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: start; }
+.fc-inv .fc-av { --av: 48px; grid-row: span 3; }
+.fc-inv h4 { margin: 0; font-size: 17px; line-height: 1.5; font-weight: 800; overflow-wrap: anywhere; }
+.fc-inv p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--fc-muted); }
+.fc-inv .fc-acts { margin-top: 8px; }
+.fc-inv .fc-acts .fc-btn--even { max-width: 220px; }
+.fc-mode { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--fc-tint-2); color: var(--fc-night); font-size: 13px; font-weight: 800; }
+/* 被邀請的人可以改的兩個選項：開關（role=switch），不用說理由 */
+.fc-opts { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--fc-tint); }
+.fc-opt { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.fc-switch { position: relative; flex: none; width: 46px; height: 28px; border-radius: 999px; background: #8A8A96; transition: background .2s; }
+.fc-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.fc-opt[aria-checked="true"] .fc-switch { background: var(--fc-night-3); }
+.fc-opt[aria-checked="true"] .fc-switch::after { transform: translateX(18px); }
+.fc-opt small { display: block; font-size: 13px; font-weight: 600; color: var(--fc-muted); }
+.fc-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--fc-muted); }
+/* 4.4 我送出的（等待中）、這場沒有成局：同一張小卡，狀態只換一行字與左邊的圖示，不用紅色 */
+.fc-mine { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.fc-mine > .fc-st { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--fc-tint-2); color: var(--fc-night-3); }
+.fc-mine b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-mine span { font-size: 14px; color: var(--fc-muted); line-height: 1.6; }
+.fc-mine[data-st="nogame"] > .fc-st { background: #F1EFEA; color: #6B6458; }
+.fc-mine[data-st="done"] > .fc-st { background: var(--fc-lamp-soft); color: #9A6A00; }
+/* 4.5 公開邀請：一列一張，最右「上場」 */
+.fc-pub { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.fc-pub .fc-av { --av: 40px; }
+.fc-pub b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-pub span { font-size: 14px; color: var(--fc-muted); }
+.fc-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fc-list > li.fc-card { padding: 12px 16px; }
+
+/* ---------- 5. 發起精靈：四步，一頁一件事 ---------- */
+.fc-wiz { display: grid; gap: 18px; width: min(100%, 760px); margin: 0 auto; }
+.fc-steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: st; }
+.fc-steps li { flex: 1; display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--fc-muted); counter-increment: st; }
+.fc-steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--fc-tint-2); }
+.fc-steps li[data-done]::before { background: var(--fc-night-3); }
+.fc-steps li[aria-current="step"] { color: var(--fc-night); }
+.fc-steps li[aria-current="step"]::before { background: var(--fc-checker); background-size: 6px 6px; box-shadow: inset 0 0 0 1px var(--fc-night); }
+.fc-q { margin: 0; font-size: 22px; font-weight: 800; color: var(--fc-night); }
+.fc-picks { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.fc-picks--2 { grid-template-columns: 1fr 1fr; }
+.fc-pick { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; align-items: center; min-height: 72px; padding: 14px 16px; border: 0; border-radius: var(--fc-r);
+  background: #fff; color: var(--fc-ink); text-align: left; font: inherit; cursor: pointer; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-pick > .fc-pi { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--fc-tint); color: var(--fc-night-3); }
+.fc-pick > .fc-pi svg { width: 24px; height: 24px; }
+.fc-pick b { font-size: 17px; }
+.fc-pick span { font-size: 14px; color: var(--fc-muted); line-height: 1.55; }
+.fc-pick:hover { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-pick[aria-checked="true"] { background: var(--fc-tint); box-shadow: inset 0 0 0 3px var(--fc-night); }
+.fc-pick[aria-checked="true"]::after { content: ""; position: absolute; right: 14px; top: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--fc-night)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / 22px no-repeat; }  /* 選取：實心圓點（不是打勾） */
+.fc-pick[aria-disabled="true"] { opacity: 1; background: var(--fc-tint); color: #6E6E7A; cursor: not-allowed; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-pick[aria-disabled="true"] span { color: #6E6E7A; }
+.fc-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.fc-days .fc-pick { grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 84px; }
+.fc-days .fc-pick b { font-size: 20px; } 
+.fc-wiz__foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 6px; border-top: 1px solid var(--fc-line); }
+.fc-who { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-who input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--fc-ink); }
+
+/* ---------- 6. 對練作答（一個彎一張卡）：沒有倒數、沒有計時條、沒有星星、勾叉、紅綠 ---------- */
+.fc-run { display: grid; gap: 16px; width: min(100%, 820px); margin: 0 auto; }
+.fc-run__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.fc-run__k { font-size: 14px; font-weight: 800; color: var(--fc-night-3); letter-spacing: 1px; }
+.fc-run__pace { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--fc-tint); color: var(--fc-night); font-size: 13px; font-weight: 700; }
+/* 五個彎的路線：跑過的彎＝實心彎道；這個彎＝外框加粗；還沒到＝細線。不顯示乾淨與否（揭曉在卡裡），只顯示走到哪 */
+.fc-lap { display: flex; align-items: center; gap: 0; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.fc-lap li { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; font-weight: 800; color: var(--fc-muted); background: #fff; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-lap li + li { margin-left: 18px; position: relative; }
+.fc-lap li + li::before { content: ""; position: absolute; right: 100%; top: 50%; width: 18px; height: 2px; background: var(--fc-line); }
+.fc-lap li[data-done] { background: var(--fc-night-3); color: #fff; box-shadow: none; }
+.fc-lap li[data-done] + li::before, .fc-lap li[data-done] + li[data-done]::before { background: var(--fc-night-3); }
+.fc-lap li[aria-current="step"] { color: var(--fc-night); box-shadow: inset 0 0 0 3px var(--fc-night); }
+.fc-turn { display: grid; gap: 14px; padding: 24px 26px; border-radius: var(--fc-r-lg); background: #fff; box-shadow: var(--fc-sh), inset 0 0 0 1px var(--fc-line); }
+.fc-turn__n { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 26px; font-weight: 900; color: var(--fc-night); letter-spacing: 1px; }
+.fc-turn__n small { font-size: 14px; font-weight: 700; color: var(--fc-muted); letter-spacing: 0; }
+.fc-scene { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--fc-tint); font-size: 16px; line-height: 1.8; border-left: 4px solid var(--fc-night-3); }
+.fc-scene b { color: var(--fc-night); }
+.fc-ask { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.6; }
+.fc-opts2 { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fc-ans { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; border-radius: 14px;
+  background: #fff; color: var(--fc-ink); font: inherit; font-size: 17px; line-height: 1.55; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-ans kbd { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--fc-tint); color: var(--fc-night); font: 800 15px/1 var(--font); box-shadow: inset 0 -2px 0 var(--fc-tint-2); }
+.fc-ans:hover { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-ans[aria-pressed="true"] { background: var(--fc-tint); box-shadow: inset 0 0 0 3px var(--fc-night); }
+.fc-ans[disabled] { cursor: default; }
+.fc-ans[disabled]:not([aria-pressed="true"]) { color: #6E6E7A; box-shadow: inset 0 0 0 2px var(--fc-tint); }
+.fc-keys { margin: 0; font-size: 13px; color: var(--fc-muted); }
+.fc-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--fc-line), 0 1px 0 var(--fc-line); font: 700 12px/1.6 var(--font); text-align: center; }
+/* 揭曉：形狀＋文字區分。過彎乾淨＝實線彎道徽記＋靛色底；再看一次＝虛線彎道徽記＋暖米色底。兩者一樣大、一樣醒目 */
+.fc-verdict { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; padding: 16px 18px; border-radius: 16px; }
+.fc-verdict__mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; }
+.fc-verdict__mark svg { width: 34px; height: 34px; fill: none; stroke-width: 3; stroke-linecap: round; }
+.fc-verdict b { display: block; font-size: 19px; font-weight: 900; margin-bottom: 4px; }
+.fc-verdict p { margin: 0; font-size: 16px; line-height: 1.75; }
+.fc-verdict p.fc-verdict__ease { margin: 0 0 2px; color: var(--fc-muted); }
+.fc-verdict[data-k="clean"] { background: var(--fc-tint); box-shadow: inset 0 0 0 2px var(--fc-tint-2); }
+.fc-verdict[data-k="clean"] .fc-verdict__mark { background: var(--fc-night); color: #fff; }
+.fc-verdict[data-k="clean"] .fc-verdict__mark svg { stroke: #fff; }
+.fc-verdict[data-k="again"] { background: #FBF5EC; box-shadow: inset 0 0 0 2px #EFE3CF; }
+.fc-verdict[data-k="again"] .fc-verdict__mark { background: #fff; box-shadow: inset 0 0 0 2px #C9B48F; }
+.fc-verdict[data-k="again"] .fc-verdict__mark svg { stroke: #7A5A1E; stroke-dasharray: 4 5; }
+.fc-verdict[data-k="again"] b { color: #5E4413; }
+.fc-run__foot { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ---------- 7. 結果卡：先過線、並排、後過線版面一樣大、一樣顏色；沒有煙火 ---------- */
+.fc-res { display: grid; gap: 14px; padding: 24px 24px 20px; border-radius: var(--fc-r-lg); background: #fff; box-shadow: var(--fc-sh), inset 0 0 0 1px var(--fc-line); position: relative; overflow: hidden; }
+.fc-res::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--fc-checker); opacity: .85; }
+.fc-res__k { margin: 0; font-size: 13px; font-weight: 800; color: var(--fc-night-3); letter-spacing: 1px; }
+.fc-res h2 { margin: 0; font-size: 24px; line-height: 1.35; font-weight: 900; color: var(--fc-night); }
+/* 兩台車：一律「你」在左；依先後只換車頭位置的小幅錯開（先過線的車往右 14px），不改顏色大小 */
+.fc-cars { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--fc-tint); }
+.fc-carrow { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 15px; font-weight: 800; }
+.fc-carrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-track { position: relative; height: 34px; border-radius: 8px; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(29,35,80,.08) 18px 20px); }
+.fc-track::after { content: ""; position: absolute; right: 8px; top: 2px; bottom: 2px; width: 10px; background: var(--fc-checker); background-size: 5px 5px; border-radius: 2px; }
+.fc-track img { position: absolute; top: 3px; height: 28px; width: auto; right: calc(26px + var(--gap, 0px)); }
+.fc-nums { margin: 0; font-size: 17px; line-height: 1.6; font-weight: 700; }
+.fc-pace { margin: 0; font-size: 15px; color: var(--fc-muted); }
+.fc-review { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #FBF5EC; box-shadow: inset 0 0 0 1px #EFE3CF; }
+.fc-review h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 800; color: #5E4413; }
+.fc-review ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fc-review li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px; }
+.fc-review a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 2px 12px; border-radius: 999px; background: #fff; color: var(--fc-night); font-weight: 700;
+  text-decoration: none; box-shadow: inset 0 0 0 1.5px #E2D3B8; }
+.fc-review a:hover { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-review .fc-btn--quiet { color: #6B4E17; }
+.fc-clean5 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--fc-tint); font-size: 15px; font-weight: 700; color: var(--fc-night); }
+.fc-practice { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--fc-tint); font-size: 14px; font-weight: 700; color: var(--fc-night); }
+/* 光點亮起：小光瓶＋一行字，光瓶亮一下（0.9 秒、一次，減少動態時不動） */
+.fc-glow { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-size: 16px; font-weight: 800; }
+.fc-jar { position: relative; flex: none; width: 34px; height: 40px; }
+.fc-jar svg { width: 100%; height: 100%; overflow: visible; }
+.fc-jar .fc-jar-light { animation: fc-jar 0.9s ease-out 0.3s 1 both; transform-origin: 17px 26px; }
+@keyframes fc-jar { 0% { opacity: .2; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+.fc-glow small { display: block; font-size: 13px; font-weight: 600; color: #7A5A1E; }
+/* 並肩一圈：五盞車隊燈（亮＝實心燈泡＋光暈；沒亮＝空心虛線圈）；形狀＋亮度，不只靠顏色 */
+.fc-lamps { display: flex; justify-content: center; gap: 14px; margin: 0; padding: 14px; border-radius: 14px; background: var(--fc-night); list-style: none; }
+.fc-lamps li { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--fc-on-night-2); }
+.fc-lamps i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(205,208,240,.55); background: transparent; outline: 2px dashed rgba(205,208,240,.45); outline-offset: -2px; }
+.fc-lamps li[data-on] i { background: radial-gradient(circle at 40% 35%, #FFF6DD 0 25%, var(--fc-lamp) 60%); outline: 0; box-shadow: 0 0 0 4px rgba(255,194,74,.25), 0 0 18px 4px rgba(255,194,74,.55); }
+.fc-lamps li[data-on] { color: #fff; }
+.fc-res .fc-acts .fc-btn { flex: 1 1 auto; }
+.fc-res-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+/* ---------- 8. 車隊榜 ---------- */
+.fc-board { display: grid; gap: 16px; }
+.fc-about { margin: 0; padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--fc-line); font-size: 15px; line-height: 1.75; color: var(--fc-ink); }
+/* 正向小卡：本月剛衝線、這個月第一次對練（依姓名，只放名字） */
+.fc-cheers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fc-cheer { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #fff, var(--fc-lamp-soft)); box-shadow: inset 0 0 0 1px #F3E2B8; }
+.fc-cheer h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 800; color: var(--fc-lamp-ink); }
+.fc-cheer p { margin: 0; font-size: 15px; line-height: 1.7; }
+/* 「你的位置」小卡：固定在榜的最上面（sticky），一張卡列五張榜的名次 */
+.fc-me { position: sticky; top: -24px; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 14px 18px; border-radius: 16px;
+  background: var(--fc-night); color: var(--fc-on-night); box-shadow: 0 12px 24px -14px rgba(29,35,80,.8); }
+.fc-me .fc-av { --av: 44px; grid-row: span 2; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.fc-me__t { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--fc-on-night-2); }
+.fc-me__ranks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.fc-me__ranks li { white-space: nowrap; color: var(--fc-on-night-2); }
+.fc-me__ranks b { color: #fff; font-weight: 800; }
+.fc-me__ranks li[data-cur] { color: #fff; }
+.fc-me__ranks li[data-cur] b { box-shadow: inset 0 -3px 0 var(--fc-apricot); }
+.fc-me__with { grid-column: 2; margin: 0; font-size: 14px; color: var(--fc-on-night-2); }
+.fc-me--out { grid-template-columns: auto 1fr; background: var(--fc-tint); color: var(--fc-ink); box-shadow: inset 0 0 0 1px var(--fc-line); position: static; }   /* 沒加入的人：只有一行說明 */
+.fc-me--out p { margin: 0; font-size: 15px; font-weight: 700; color: var(--fc-night); }
+.fc-me--out .fc-ico { color: var(--fc-night-3); }
+/* 五張榜分頁（①②④⑤③，預設④）：膠囊列，可以左右捲；選到的那張是靛底白字 */
+.fc-btabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+.fc-btab { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: var(--fc-night);
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: inset 0 0 0 2px var(--fc-tint-2); }
+.fc-btab[aria-selected="true"] { background: var(--fc-night); color: #fff; box-shadow: none; }
+.fc-btab small { font-weight: 600; font-size: 13px; opacity: .85; }
+.fc-btab .fc-ico { width: 18px; height: 18px; }
+.fc-btools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.fc-period { margin: 0; font-size: 14px; font-weight: 700; color: var(--fc-muted); }
+.fc-search { display: flex; align-items: center; gap: 8px; min-height: 44px; width: min(280px, 100%); padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--fc-ink); }
+.fc-search:focus-within { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+/* 每一列：名次｜頭像｜名字｜數字。數字靠右、等寬數字；沒有評語。第 1 名＝名次旁一面小格旗 */
+.fc-rows { margin: 0; padding: 6px 0; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--fc-line); list-style: none; }
+.fc-row { display: grid; grid-template-columns: 112px 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 56px; padding: 6px 18px; border-bottom: 1px solid #F0EFF6; }
+.fc-row:last-child { border-bottom: 0; }
+.fc-row .fc-av { --av: 36px; }
+.fc-rank { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--fc-night); white-space: nowrap; }
+.fc-rank small { font-size: 13px; font-weight: 700; color: var(--fc-muted); }
+.fc-flag { width: 16px; height: 16px; flex: none; }
+.fc-name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-val { min-width: 72px; text-align: right; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--fc-ink); white-space: nowrap; }
+.fc-val small { margin-left: 3px; font-size: 13px; font-weight: 700; color: var(--fc-muted); }
+.fc-row[data-me] { background: var(--fc-tint); box-shadow: inset 4px 0 0 var(--fc-night-3); }
+.fc-row[data-me] .fc-name::after { content: "（你）"; font-weight: 700; color: var(--fc-muted); font-size: 14px; }
+.fc-row[data-hit] { background: var(--fc-lamp-soft); }   /* 搜尋結果 */
+/* 0 的人：並列區塊的分隔線（不加任何小字在每一列） */
+.fc-zero { display: flex; align-items: center; gap: 12px; padding: 14px 18px 8px; font-size: 14px; font-weight: 700; color: var(--fc-muted); }
+.fc-zero::before, .fc-zero::after { content: ""; flex: 1; height: 1px; background: var(--fc-line); }
+.fc-foot { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--fc-tint); font-size: 14px; line-height: 1.7; color: var(--fc-muted); }
+.fc-foot p { margin: 0; }
+.fc-foot a { color: var(--fc-night); font-weight: 800; }
+
+/* ---------- 9. 名冊與名牌牆 ---------- */
+.fc-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fc-plate { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; min-height: 72px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(180deg, #fff, #F6F5FB); box-shadow: inset 0 0 0 1px var(--fc-line), 0 2px 0 var(--fc-tint-2); }
+.fc-plate .fc-av { --av: 44px; grid-row: span 2; }
+.fc-plate b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-plate span { font-size: 14px; color: var(--fc-muted); }
+.fc-plate .fc-hn { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
+.fc-plate .fc-hn svg { width: 18px; height: 18px; }
+
+/* ---------- 10. 資料卡（我的使用說明書）多一行＋約一場對練 ---------- */
+.fc-pcline { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 4px 12px; border-radius: 999px; background: var(--fc-tint); color: var(--fc-night); font-size: 13px; font-weight: 800; }
+.fc-pcline svg { width: 18px; height: 18px; color: var(--fc-night-3); }
+.pc-actions .fc-btn--line { min-height: 44px; }
+
+/* ---------- 11. 狀態 ---------- */
+.fc-skel { display: grid; gap: 8px; }
+.fc-skel i { display: block; height: 56px; border-radius: 12px; background: linear-gradient(90deg, #EFEEF6 0%, #F7F6FB 50%, #EFEEF6 100%); background-size: 200% 100%; animation: fc-skel 1.4s linear infinite; }
+@keyframes fc-skel { to { background-position: -200% 0; } }
+.fc-empty { display: grid; justify-items: center; gap: 10px; padding: 32px 20px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--fc-line); text-align: center; }
+.fc-empty svg.fc-art { width: 120px; height: 72px; }
+.fc-empty > .fc-ico { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--fc-tint-2); color: var(--fc-night-3); }
+.fc-empty[data-kind="err"] > .fc-ico { background: #F3E6CF; color: #7A5A1E; }
+.fc-empty h4 { margin: 0; font-size: 18px; font-weight: 800; color: var(--fc-night); }
+.fc-empty p { margin: 0; max-width: 34em; font-size: 15px; line-height: 1.75; color: var(--fc-muted); }
+.fc-empty[data-kind="err"] { background: #FBF5EC; box-shadow: inset 0 0 0 1px #EFE3CF; }
+.fc-empty[data-kind="err"] h4 { color: #5E4413; }
+.fc-empty[data-kind="pause"] { background: var(--fc-tint); }
+.fc-toast { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: var(--fc-night); color: #fff; font-size: 15px; font-weight: 700; box-shadow: var(--fc-sh); }
+
+/* ---------- 12. 手機（≤768）：全螢幕；分頁貼頂；兩欄改一欄 ---------- */
+@media (max-width: 768px) {
+  .fc-overlay { padding: 0; }
+  .fc-box { width: 100%; height: 100dvh; border-radius: 0; }
+  .fc-head { padding: 12px 16px 0; }
+  .fc-title { font-size: 20px; } .fc-title .fc-badge { width: 36px; height: 36px; }
+  .fc-tabs { margin: 0 -4px; } .fc-tab { flex: 1; justify-content: center; padding: 0 8px; font-size: 15px; }
+  .fc-body { padding: 16px 14px 24px; }
+  .fc-intro { grid-template-columns: 1fr; padding: 18px; } .fc-intro figure { order: -1; aspect-ratio: 2 / 1; }
+  .fc-picks--2, .fc-cheers, .fc-res-row { grid-template-columns: 1fr; }
+  .fc-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fc-turn { padding: 18px 16px; } .fc-turn__n { font-size: 22px; }
+  .fc-lap { margin: 0; } .fc-lap li { width: 30px; height: 30px; } .fc-lap li + li { margin-left: 10px; } .fc-lap li + li::before { width: 10px; }
+  .fc-row { grid-template-columns: 92px 32px minmax(0, 1fr) auto; gap: 8px; padding: 6px 12px; }
+  .fc-row .fc-av { --av: 32px; }
+  .fc-val { min-width: 52px; }
+  .fc-me { position: static; padding: 12px 14px; }   /* 手機：卡片放在榜的最上面，但不黏住（五行名次黏住會擋掉三分之一的畫面） */ .fc-me__ranks { font-size: 14px; gap: 4px 12px; }
+  .fc-inv .fc-acts .fc-btn--even { max-width: none; }
+  .fc-mine { grid-template-columns: 40px minmax(0, 1fr); } .fc-mine > .fc-btn { grid-column: 1 / -1; }
+  .fc-keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fc-jar .fc-jar-light, .fc-skel i { animation: none; } }
+
+/* ---------- 13. P&C 畫面複查（V1～V6、建議）配合的樣式 ---------- */
+.fc-nobr { white-space: nowrap; }   /* 結果卡標題的「先過線」不斷行 */
+/* 「你的位置」捲動後縮成一行（程式：名單捲過說明區時加 .is-compact；回到頂端拿掉）；只留目前分頁的名次 */
+.fc-me.is-compact { grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; padding: 8px 14px; border-radius: 12px; }
+.fc-me.is-compact .fc-av { --av: 28px; grid-row: auto; }
+.fc-me.is-compact .fc-me__t { font-size: 13px; }
+.fc-me.is-compact .fc-me__ranks li:not([data-cur]), .fc-me.is-compact .fc-me__with { display: none; }
+.fc-me.is-compact .fc-me__ranks { font-size: 15px; }
+
+/* ==========================================================================
+   14. 擴充 A 層（GDD-社交層 v0.4 5.17）：衡哥的便條、這週的彎、賽道燈一行、並肩邀請、便條、揮旗、名牌貼條
+   ========================================================================== */
+/* 14.1 衡哥的便條：黃色便條紙＋紙膠帶、微微傾斜；三行沒有打勾框，去過的那一行變淡（data-done） */
+.fc-hnote { position: relative; display: grid; gap: 6px; width: min(100%, 520px); padding: 22px 22px 14px; border-radius: 3px 3px 18px 3px / 3px 3px 6px 3px;
+  background: linear-gradient(180deg, rgba(122,92,20,.08) 0 10px, transparent 10px), #F6D36B; color: #2A2620; transform: rotate(-.7deg); box-shadow: 0 14px 24px -16px rgba(60,40,0,.7); }
+.fc-hnote::before { content: ""; position: absolute; left: 50%; top: -10px; width: 88px; height: 22px; transform: translateX(-50%) rotate(-2deg); background: rgba(255,255,255,.6); }
+.fc-hnote h4 { margin: 0; font-size: 16px; font-weight: 900; }
+.fc-hnote p { margin: 0; font-size: 15px; line-height: 1.7; }
+.fc-hnote ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.fc-hnote li { position: relative; padding-left: 18px; font-size: 16px; font-weight: 700; line-height: 1.75; }
+.fc-hnote li::before { content: ""; position: absolute; left: 2px; top: .8em; width: 8px; height: 2px; background: #6B5418; }   /* 短橫線，不是勾選框 */
+.fc-hnote li[data-done] { color: rgba(42,38,32,.55); font-weight: 500; }
+.fc-hnote li[data-done]::before { opacity: .45; }
+.fc-hnote .fc-btn--quiet { justify-self: end; color: #4A3A10; }
+/* 14.2 這週的彎：白板卡（白底、淡格線、馬克筆藍標題、角落一個手畫彎道） */
+.fc-week { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; padding: 20px 22px; border-radius: 18px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFE 100%); box-shadow: inset 0 0 0 6px #E4E7F0, inset 0 0 0 7px #CDD2E0, inset 0 -14px 0 -7px #CDD2E0, var(--fc-sh); }   /* 白板：鋁框＋下緣筆槽 */
+.fc-week h4 { margin: 0; font-size: 20px; font-weight: 900; color: #2B59C3; letter-spacing: 1px; }
+.fc-week p { margin: 0; font-size: 15px; line-height: 1.75; color: #23252E; }
+.fc-week .fc-week__art { grid-row: span 2; width: 110px; height: 70px; }
+.fc-week .fc-acts { grid-column: 1 / -1; justify-content: space-between; }
+.fc-week .fc-btn--quiet { color: #2B59C3; }
+.fc-week__agg { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--fc-muted); }
+.fc-week[data-st="done"] h4 { color: #5B5F70; }
+.fc-why { margin: 0; padding: 10px 12px; border-radius: 10px; background: #EEF2FC; font-size: 14px; line-height: 1.6; color: #1E2C6B; grid-column: 1 / -1; }
+/* 14.3 賽道燈一行（開場下方；0 盞時不顯示） */
+.fc-lampline { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fc-night); color: #fff; font-size: 15px; font-weight: 700; }
+.fc-lampline i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #FFF6DD 0 30%, #FFC24A 70%); box-shadow: 0 0 8px 2px rgba(255,194,74,.55); }
+/* 14.4 並肩邀請：公開邀請板上的標記（兩台並肩小車＋「並肩」）；卡片上不顯示時間 */
+.fc-pcmark { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; border-radius: 999px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-size: 13px; font-weight: 800; box-shadow: inset 0 0 0 1px #F0D99A; }
+.fc-pcmark svg { width: 26px; height: 18px; }
+.fc-pub--pc { background: linear-gradient(90deg, #FFFBF0, #fff 40%); box-shadow: var(--fc-sh), inset 0 0 0 1px #F0E2BF; }
+.fc-pub--pc b { white-space: normal; }
+.fc-coachline { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; color: var(--fc-muted); }
+.fc-coachline .fc-av { --av: 28px; }
+/* 14.5 便條小窗：8 個大按鈕（2 欄，手機 1 欄）；n3／n8 選到後展開 1～5 數字（44px、radio） */
+.fc-modal { position: fixed; inset: 0; z-index: 98000; display: grid; place-items: center; padding: 24px; background: rgba(20,16,48,.45); }
+.fc-modal__box { width: min(640px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; display: grid; gap: 14px; padding: 24px 24px 20px; border-radius: 22px; background: #fff; box-shadow: 0 30px 70px -20px rgba(20,16,48,.6); }
+.fc-modal__box h3 { margin: 0; font-size: 20px; font-weight: 900; color: var(--fc-night); }
+.fc-modal__box > p { margin: -8px 0 0; font-size: 14px; color: var(--fc-muted); }
+.fc-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fc-noteopt { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; min-height: 64px; padding: 12px 14px 12px 18px; border: 0; border-radius: 6px 6px 14px 6px; text-align: left; cursor: pointer;
+  background: #FFF6D0; color: #2A2620; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.5; box-shadow: inset 0 0 0 2px #F1E1A0; }
+.fc-noteopt::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 6px 0 0 6px; background: #E8C24E; }
+.fc-noteopt:hover { box-shadow: inset 0 0 0 2px #B98F1C; }
+.fc-noteopt[aria-checked="true"] { background: #F6D36B; box-shadow: inset 0 0 0 3px var(--fc-night); }
+.fc-noteopt .fc-blank { display: inline-block; min-width: 1.6em; border-bottom: 2px solid #6B5418; text-align: center; }
+.fc-digits { display: flex; gap: 6px; }
+.fc-digit { width: 44px; height: 44px; border: 0; border-radius: 10px; background: #fff; color: var(--fc-night); font: 800 16px/1 var(--font); cursor: pointer; box-shadow: inset 0 0 0 2px #E2D3A0; }
+.fc-digit[aria-checked="true"] { background: var(--fc-night); color: #fff; box-shadow: none; }
+.fc-modal__foot { display: flex; justify-content: flex-end; gap: 10px; }
+.fc-btn--done { background: var(--fc-tint); color: #5B5B66; box-shadow: none; cursor: default; }   /* 送出後「已貼便條」 */
+/* 14.6 我的紀錄：收到的便條與揮旗（便條用黃色紙片，揮旗用小旗） */
+.fc-recv { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 15px; line-height: 1.6; }
+.fc-recv--note { background: #FFF6D0; color: #2A2620; box-shadow: inset 4px 0 0 #E8C24E; }
+.fc-recv--kudo { background: var(--fc-tint); color: var(--fc-night); }
+.fc-recv svg { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+/* 14.7 揮旗按鈕（名牌牆衝線名牌上；44px，空心／實心＋提示） */
+.fc-kudo { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; color: var(--fc-night); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: inset 0 0 0 2px var(--fc-tint-2); }
+.fc-kudo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.fc-kudo[aria-pressed="true"] { background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); box-shadow: inset 0 0 0 2px #F0D99A; }
+.fc-kudo[aria-pressed="true"] svg { fill: currentColor; }
+/* 14.8 名牌貼條（名冊名牌下方，最多 3 條） */
+.fc-stripes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.fc-stripe { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 0; border-radius: 5px; overflow: hidden; background: var(--fc-night); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.fc-stripe::before { content: ""; width: 18px; align-self: stretch; background: repeating-linear-gradient(115deg, var(--fc-apricot) 0 3px, transparent 3px 6px); }
+.fc-plate .fc-kudo { grid-column: 1 / -1; justify-self: start; margin-top: 6px; }
+@media (max-width: 768px) { .fc-notes { grid-template-columns: 1fr; } .fc-week { grid-template-columns: 1fr; } .fc-week .fc-week__art { display: none; } .fc-modal { padding: 0; place-items: end stretch; } .fc-modal__box { border-radius: 22px 22px 0 0; } }
+@media (max-width: 768px) { .fc-pub { grid-template-columns: auto minmax(0, 1fr); } .fc-pub > .fc-btn { grid-column: 1 / -1; } }
+/* 名牌：內容靠上；頭像、貼條不吃到 .fc-plate span 的灰字設定 */
+.fc-plate { align-content: start; }
+.fc-plate .fc-av { grid-row: 1 / span 2; align-self: center; color: #fff; font-size: max(13px, calc(var(--av) * .4)); }
+.fc-plate .fc-stripes { font-size: 13px; color: #fff; }
+.fc-plate .fc-stripe { color: #fff; font-size: 13px; }
+.fc-plate .fc-hn { color: inherit; }
+/* 本月小旗＝杏色三角旗（和曙光盃、車隊榜第 1 名的「方形格旗」不同形狀） */
+.fc-plate .fc-hn .fc-pennant { width: 18px; height: 18px; }
+
+/* ==========================================================================
+   15. 實作補充（程式設計 22，release-fsl）：設計稿是靜態畫面，下面是接成可運作畫面時補的樣式
+   ========================================================================== */
+.fc-overlay[hidden] { display: none; }
+body.fc-lock { overflow: hidden; }
+.fc-overlay .fc-dot[hidden], .fc-entry .fc-dot[hidden], .fc-entry-m .fc-dot[hidden], .fc-sr[hidden] { display: none; }
+.fc-overlay a.fc-btn { text-decoration: none; }
+/* 感謝牆的頭像（.pav，有上傳就是照片）放進車隊頁：依位置放大 */
+.fc-overlay .pav { flex: none; --pc-ring: #fff; color: #fff; }
+.fc-plate .fc-av { color: #fff; }
+.fc-inv > .pav { --size: 48px; font-size: 17px; grid-row: span 3; }
+.fc-pub > .pav { --size: 40px; font-size: 15px; }
+.fc-plate > .pav, .fc-plate > .fc-av { --size: 44px; --av: 44px; font-size: 16px; grid-row: 1 / span 2; align-self: center; }
+.fc-me > .pav { --size: 44px; font-size: 16px; grid-row: span 2; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.fc-me.is-compact > .pav { --size: 28px; font-size: 12px; grid-row: auto; }
+.fc-whoopt > .pav, .fc-whoopt > .fc-av { --size: 32px; --av: 32px; font-size: 13px; }
+@media (max-width: 768px) { .fc-row .pav { --size: 32px; font-size: 12px; } }
+/* 版頭：手機那一列多一顆車隊（和找同事並排） */
+@media (max-width: 768px) {
+  .switch-bar.has-fc { display: flex; align-items: center; gap: 8px; }
+  .switch-bar.has-fc .view-switch { flex: 1; width: auto; min-width: 0; }
+  /* fsl3 r1：多了車隊鈕後切換鈕變窄，「牆面／清單」會折成兩行 → 收間距、字 13px、不折行（只在有車隊鈕時套用，名單外和 6.7.9 相同） */
+  .switch-bar.has-fc { gap: 6px; }
+  .switch-bar.has-fc .view-switch button { min-width: 0; padding: 0 6px; gap: 4px; font-size: 13px; white-space: nowrap; }
+  .switch-bar.has-fc .view-switch button svg { width: 14px; height: 14px; flex: none; }
+}
+@media (max-width: 379px) {   /* 360～379：光瓶三、四位數時仍放不下圖示＋字 → 只留字（圖示裝飾用，名稱不變） */
+  .switch-bar.has-fc .view-switch button svg { display: none; }
+}
+/* 版頭多一顆 44px（＋間距）：比照 people-search.css 的寫法，標題框和工具列之間維持 ≥ 8px。
+   e2e（tests/e2e/fsl_wall_e2e.py t_header）在 961～1920 寬、有／沒有小舖光瓶都量過；只有出現車隊入口時才套用，沒有入口時版頭和 6.6 一樣。
+   - 961～1023：工具列放不下 → 用 6.6 在 769～960 的兩列版頭（第一列標題、第二列左感謝榜右工具列）
+   - 769～1023（兩列版頭）：工具列 top 58→72，放在置中標題框下面（工具列變寬後左緣會伸到標題框下面）
+   - 1280～1365：「牆面／清單」只留圖示（名稱在 aria-label；和 769～1279 一樣）
+   - 1280～1559 且小舖光瓶出現：「牆面／清單」只留圖示（people-search 原本只到 1459）；1280～1439 再把工具列間距 8→4
+   - 1024～1039：「牆面／清單」按鈕內距 12→10 */
+@media (min-width: 961px) and (max-width: 1023px) {
+  body:has(.tools .fc-entry) .topbar { inset: 10px 16px auto 16px; }
+  body:has(.tools .fc-entry) .mboard { top: 66px; left: 16px; }
+}
+/* 兩列版頭（769～1023）：工具列多了車隊入口變寬，左緣會伸到置中的標題框下面（標題框下緣 73px）→ 工具列整列往下移到標題框下面 8px 以上 */
+@media (min-width: 769px) and (max-width: 1023px) { .tools:has(.fc-entry) { top: 72px; } }
+@media (min-width: 1280px) and (max-width: 1365px) {
+  .tools:has(.fc-entry) .view-switch button { font-size: 0; gap: 0; padding: 0 12px; }
+  .tools:has(.fc-entry) .view-switch button svg { width: 18px; height: 18px; }
+}
+@media (min-width: 1280px) and (max-width: 1559px) {
+  .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) .view-switch button { font-size: 0; gap: 0; padding: 0 12px; }
+  .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) .view-switch button svg { width: 18px; height: 18px; }
+}
+@media (min-width: 1280px) and (max-width: 1439px) { .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) { gap: 4px; } }
+/* release-fsl2：1280～1299 且小舖光瓶出現時（6.7.5 版頭）只剩 7.2px（1280 寬）→ 「牆面／清單」圖示按鈕左右內距 12→10（多 8px），和 1024～1039 同一招。請美術總監確認 */
+@media (min-width: 1280px) and (max-width: 1299px) { .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) .view-switch button { padding: 0 10px; } }
+/* release-fsl2：1560～1599 且小舖光瓶出現時，標題框到工具列只剩 7.2px（1560 寬）→ 工具列間距 8→6（多 14px）。在這個環境量到的，請美術總監確認 */
+@media (min-width: 1560px) and (max-width: 1599px) { .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) { gap: 6px; } }
+/* 1024～1039：標題框置中，寬度每少 1px 距離少 0.5px，1024 寬只剩 7.5px → 「牆面／清單」圖示按鈕左右內距 12→10（多 8px） */
+@media (min-width: 1024px) and (max-width: 1039px) { .tools:has(.fc-entry) .view-switch button { padding: 0 10px; } }
+/* 12-22 跨年「光年」期間（body.fest-newyear，12/21～1/8）：標題框多一行倒數小字、標題變長（≥1280 寬 294×112px；961～1279 寬 240×81px），
+   出現車隊入口時再調以下幾段（期間外、沒有車隊入口都不套用；e2e t_header_ny 在 960～1920 寬、光瓶有／沒有、有／沒有邀請小點量過）：
+   - 961～1089：工具列和標題框疊在一起（最多 10px）→ 工具列整列放到標題框下面（top 90；和 961～1023 平常的兩列版頭同一招，多一行倒數小字所以再往下 18px）
+   - 1100～1199：工具列間距 8→4（1100 寬原本疊 4px）
+   - 1366～1439 且小舖光瓶出現：「牆面／清單」圖示按鈕左右內距 12→10（1366 寬原本只剩 3.6px）
+   （1560～1599 光瓶出現時原本的「間距 8→6」已夠：跨年量到 19px） */
+@media (min-width: 961px) and (max-width: 1089px) { body.fest-newyear .tools:has(.fc-entry) { top: 90px; } }
+/* 12-22 清單畫面：工具列在第二列時（平常 961～1023；跨年 961～1089）會蓋住清單面板上面的篩選列（全部／送給我的／我送出的、排序）。
+   清單上緣由 app.js 算（標題框底＋14）；工具列底＝標題框底＋55 → 清單面板上緣再往下 49px（面板是 fixed、上下緣都有值，margin-top＝只移上緣），離工具列 8px */
+@media (min-width: 961px) and (max-width: 1023px) { body:has(.tools .fc-entry) .list-view { margin-top: 49px; } }
+@media (min-width: 1024px) and (max-width: 1089px) { body.fest-newyear:has(.tools .fc-entry) .list-view { margin-top: 49px; } }
+@media (min-width: 1100px) and (max-width: 1199px) { body.fest-newyear .tools:has(.fc-entry) { gap: 4px; } }
+@media (min-width: 1366px) and (max-width: 1439px) { body.fest-newyear .tools:has(.fc-entry):has(.bt[data-sh-own]:not([hidden])) .view-switch button { padding: 0 10px; } }
+/* 12-21 fsl-next：6.7.6 跨年煙火預告在倒數小字後面加了「煙火預告 ›」入口（769～1327 倒數期一直有＝nyp-on；任何寬度收起票根後也有＝nyp-closed），
+   標題框跟著變寬（961～1279：240→284px；1280 以上：294→304px），疊上車隊入口後工具列離標題框不到 8px（1090 寬重疊 7px、1100 寬重疊 2px、1280 寬 3px、1300 寬 5px、收起後 1366 寬 6px）。
+   （fsl3：原本這裡三條「圖示按鈕內距 8px」已由下面倒數期收緊規則取代） */
+/* fsl3（12-23，接到 6.7.9）：6.7.7 起倒數小字多了「HH:MM:SS」，倒數期標題框再變寬（1090 寬 351px），疊上車隊入口後工具列壓到標題框最多 24px
+   （1090～1155、1200～1235、1280～1327、收起票根後 1366～1395、光瓶出現時 1440～1505、1560）。倒數期（12/21～12/31）有車隊入口時，桌機 ≥1090 工具列收緊：
+   間距 2px（app.css 窄版本來就用 2px）、和右邊按鈕不另外留 4px；「牆面／清單」按鈕左右內距 1100～1439 →4px、≥1440 →6px；1090～1099 工具列移到標題框下面。按鈕本身大小不變（44px）。期間外、沒有車隊入口都不套用 */
+@media (min-width: 1090px) {
+  body.fest-newyear.ny-countdown .tools.tools.tools:has(.fc-entry) { gap: 2px; }
+  body.fest-newyear.ny-countdown .tools:has(.fc-entry) .view-switch { margin-right: 0; }
+}
+@media (min-width: 1100px) and (max-width: 1439px) { body.fest-newyear.ny-countdown .tools.tools.tools:has(.fc-entry) .view-switch button { padding: 0 4px; } }
+@media (min-width: 1440px) { body.fest-newyear.ny-countdown .tools.tools.tools:has(.fc-entry) .view-switch button { padding: 0 6px; } }
+/* 1090～1099 倒數期收緊後仍差 0.4px：和 961～1089 一樣，工具列整列放到標題框下面（清單面板跟著往下） */
+@media (min-width: 1090px) and (max-width: 1099px) {
+  body.fest-newyear.ny-countdown .tools:has(.fc-entry) { top: 90px; }
+  body.fest-newyear.ny-countdown:has(.tools .fc-entry) .list-view { margin-top: 49px; }
+}
+/* 精靈：指定同事的搜尋結果 */
+.fc-who { margin-top: 2px; }
+.fc-whores { display: flex; flex-wrap: wrap; gap: 8px; }
+.fc-whoopt { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px 6px 8px; border: 0; border-radius: 999px; background: #fff; color: var(--fc-ink);
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 2px var(--fc-line); max-width: 100%; }
+.fc-whoopt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-whoopt:hover { box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-whoopt[aria-checked="true"] { background: var(--fc-tint); box-shadow: inset 0 0 0 3px var(--fc-night); }
+.fc-q--sub { font-size: 19px; }
+.fc-pick[aria-disabled="true"]:hover { box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-btn[disabled]:hover { box-shadow: none; }
+/* 作答：有情境卡時題幹另起一行 */
+.fc-stem { margin: 0; font-size: 16px; line-height: 1.7; color: var(--fc-ink); }
+.fc-ans[disabled][aria-pressed="true"] { color: var(--fc-ink); }
+/* 名牌：名字是按鈕（點開資料卡） */
+.fc-plate__name { min-width: 0; padding: 0; border: 0; background: none; color: var(--fc-ink); font: inherit; font-size: 16px; font-weight: 800; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; }
+.fc-plate__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fc-plate .fc-hn-lamp { color: #B7791F; display: inline-flex; }
+.fc-plate .fc-hn-lamp svg { width: 18px; height: 18px; }
+.fc-plate .fc-hn > span { display: inline-flex; }
+.fc-search--roster { width: min(360px, 100%); }
+/* 「更早的邀請」摺疊 */
+.fc-older summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 800; color: var(--fc-night-3); cursor: pointer; }
+.fc-older .fc-list { margin-top: 8px; }
+/* 提示：固定在車隊頁下方中間 */
+.fc-toastwrap { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; pointer-events: none; z-index: 5; }
+.fc-toastwrap .fc-toast { pointer-events: auto; max-width: calc(100% - 32px); }
+.fc-toast[hidden] { display: none; }
+.fc-toast .fc-ico { width: 18px; height: 18px; flex: none; }
+/* 長名單：只畫畫面上的列 */
+.fc-row { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.fc-b2 h2 { font-size: 20px; }
+.fc-res .fc-acts .fc-btn--done { flex: 1 1 auto; }
+.fc-intro figure img { background: #F3ECDF; }
+@media (max-width: 768px) {
+  .fc-toastwrap { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .fc-whores { display: grid; grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   16. 第一波 C 路（12-20，程式設計）：車隊卡、現在在線、今天可以約、結果卡新行、外連按鈕
+   車隊卡放在資料卡（.pc-box）裡，不在 .fc-overlay 底下：選擇器自己帶 .fc-card-band；用 container query，空卡（440px）和手機同一套窄版面。
+   ========================================================================== */
+.fc-card-band, .fc-card-band * { box-sizing: border-box; }
+.fc-card-band { container-type: inline-size; position: relative; grid-column: 1 / -1; margin: 0 0 16px; padding: 12px 18px 16px; border-radius: 16px; background: #fff; color: var(--fc-ink, #2B2B33);
+  box-shadow: inset 0 0 0 2px var(--fc-night), 0 8px 20px -14px rgba(29,35,80,.55); font-family: var(--font); text-align: left; }
+.fc-card-band::after { content: ""; position: absolute; top: 0; right: 0; width: 46px; height: 12px; border-radius: 0 14px 0 8px; background: var(--fc-checker); }   /* 右上格旗角標 */
+.pc-box.fc-cardbox { outline: 3px solid var(--fc-night); outline-offset: -3px; }   /* 外框一條 3px 車隊色 */
+.fc-cb-head { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0 0 6px; padding-right: 52px; }
+.fc-cb-head h3 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 1.5px; color: var(--fc-night); }
+.fc-cb-flag svg { display: block; width: 20px; height: 20px; }
+.fc-cb-whatbtn { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--fc-night-3); font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fc-cb-whatbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fc-cb-body { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
+.fc-cb-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.fc-cb-persona { display: grid; gap: 2px; min-width: 0; }
+.fc-cb-persona b { font-size: 16px; font-weight: 800; color: var(--fc-night); }
+.fc-cb-persona small { font-size: 13px; line-height: 1.4; color: var(--fc-muted, #5B5B66); }
+.fc-face { position: relative; flex: none; display: inline-block; width: var(--d, 56px); height: var(--d, 56px); border-radius: 50%; overflow: hidden; background: var(--fc-night);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--sig, var(--fc-night-3)); margin: 5px; }
+.fc-face img { position: absolute; display: block; width: 133.4%; height: auto; max-width: none; left: -16.7%; top: -11.1%; }   /* 只框臉（美術總監 avatar 實作說明第 4 節） */
+.fc-cb-stats { display: grid; gap: 2px; min-width: 0; font-variant-numeric: tabular-nums; }
+.fc-cb-stats p { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 600; }
+.fc-cb-stats .fc-cb-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; }
+.fc-cb-rate b { font-size: 20px; line-height: 1.3; font-weight: 800; color: var(--fc-night); }
+.fc-cb-stats .fc-cb-sub { font-size: 13px; font-weight: 500; color: var(--fc-muted, #5B5B66); }
+.fc-streak { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-size: 13px; font-weight: 800; }
+.fc-cb-side { display: grid; justify-items: end; gap: 6px; }
+.fc-on { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 800; color: #047857; }
+.fc-on i { width: 10px; height: 10px; border-radius: 50%; background: #047857; flex: none; }   /* 實心圓點＋文字；不閃爍、不做呼吸動畫 */
+.fc-cb-avail { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-size: 13px; font-weight: 800; }
+.fc-cb-avail svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fc-cb-duel { min-height: 44px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+.fc-cb-duel.is-dim { opacity: .55; box-shadow: none; cursor: default; }
+.fc-cb-noday { max-width: 220px; font-size: 13px; line-height: 1.5; color: var(--fc-muted, #5B5B66); text-align: right; }
+.fc-recent { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.fc-recent li { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--fc-tint); color: var(--fc-night); font-size: 14px; font-weight: 800; }
+.fc-recent li[data-r="L"] { color: var(--fc-night-3); background: #fff; box-shadow: inset 0 0 0 1.5px var(--fc-tint-2); }
+.fc-recent li[data-r="T"] { background: var(--fc-tint-2); }
+.fc-cb-hn { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.fc-cb-hn li { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--fc-tint); color: var(--fc-night); font-size: 13px; font-weight: 700; }
+.fc-cb-hn li svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fc-cb-hn li svg.fc-flag, .fc-cb-hn li svg.fc-pennant { fill: initial; stroke: initial; stroke-width: initial; }
+.fc-cb-hn li[data-hn="badge"] { background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); }
+.fc-what { margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--fc-tint); }
+.fc-what[hidden] { display: none; }
+.fc-what h4 { margin: 0 0 8px; font-size: 16px; font-weight: 800; color: var(--fc-night); }
+.fc-what ul { display: grid; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.fc-what li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; line-height: 1.6; }
+.fc-what__ico { display: grid; justify-items: center; gap: 2px; color: var(--fc-night-3); }
+.fc-what__ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fc-what__ico small { font-size: 12px; font-weight: 700; color: var(--fc-muted, #5B5B66); }
+.fc-what .fc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fc-cb-self { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0 0; padding-top: 10px; border-top: 1.5px solid var(--fc-tint-2); }
+.fc-cb-self p { margin: 0; font-size: 14px; color: var(--fc-muted, #5B5B66); }
+.fc-card-band a.fc-btn, .fc-card-band .fc-btn { text-decoration: none; }
+.fc-card-band .fc-btn--ext { min-height: 44px; }
+.fc-btn--ext svg, .fc-btn svg.fc-ico { width: 18px; height: 18px; }
+@container (max-width: 640px) {   /* 手機與空卡：①人設＋在線燈 ②進度・勝率 ③合作與近況 ④按鈕滿版 */
+  .fc-cb-body { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who on" "avail avail" "stats stats" "act act"; row-gap: 4px; }
+  .fc-cb-who { grid-area: who; } .fc-cb-stats { grid-area: stats; margin-top: 6px; }
+  .fc-cb-side { display: contents; }
+  .fc-cb-on { grid-area: on; justify-self: end; } .fc-cb-avail { grid-area: avail; justify-self: start; }
+  .fc-cb-duel { grid-area: act; width: 100%; margin-top: 8px; }
+  .fc-cb-noday { grid-area: act; max-width: none; text-align: left; margin-top: 62px; }
+  .fc-cb-duel.is-dim + .fc-cb-noday { position: static; margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .fc-card-band * { transition: none; animation: none; } }
+
+/* 現在在線的車手（名冊最上面一列） */
+.fc-live { margin: 0 0 18px; }
+.fc-live h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 17px; font-weight: 800; color: var(--fc-night); }
+.fc-live__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fc-live__list li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 14px 6px 8px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--fc-line); }
+.fc-live__list .pav, .fc-live__list .fc-av { --size: 36px; --av: 36px; font-size: 14px; }
+.fc-live__name { max-width: 14em; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fc-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-live__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 發起精靈：今天可以約 */
+.fc-avail { display: grid; gap: 8px; margin-top: 4px; }
+.fc-avail h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 800; color: var(--fc-night); }
+.fc-whores--avail { margin: 0; }
+.fc-more { margin: 10px 0 0; font-size: 14px; font-weight: 700; color: var(--fc-muted, #5B5B66); }
+.fc-coop { padding: 2px 8px; border-radius: 999px; background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.fc-whoopt .fc-coop { overflow: visible; }
+/* 邀請卡：這一場會記進車隊卡 */
+.fc-invcard { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: var(--fc-night); font-weight: 700; }
+/* 公開邀請區：從交誼廳點並肩卡過來時亮框 */
+.fc-pub[data-hl] { box-shadow: 0 0 0 3px var(--fc-night); }
+/* 結果卡：車隊卡一行、榮耀一行 */
+.fc-cardline { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fc-tint); color: var(--fc-night); font-size: 15px; font-weight: 800; }
+.fc-cardline svg { width: 20px; height: 20px; margin-top: 2px; }
+.fc-cardline span { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.fc-cardline small { font-size: 13px; font-weight: 600; color: var(--fc-muted, #5B5B66); }
+.fc-cardline--honor { background: var(--fc-lamp-soft); color: var(--fc-lamp-ink); }
+/* 頁尾反映管道 */
+.fc-foot--fb { margin-top: 12px; }
+.fc-card-band svg { flex: none; }
+.fc-cb-whatbtn svg, .fc-cb-avail svg, .fc-cb-duel svg, .fc-cardline svg { width: 18px; height: 18px; }
+.fc-cb-noday { display: block; }
+.fc-cb-stats .fc-cb-sub { margin: 0; }
+.fc-card-band { width: 100%; max-width: 100%; align-self: stretch; justify-self: stretch; min-width: 0; }
+
+/* ==========================================================================
+   17. 第一波美術修正（12-21，美術總監）：結果卡按鈕主次、手機人設副標、徽記三階圖形、精靈選項對齊、斷行
+   只改樣式；需要 C 路配合的只有徽記的 data-tier（見 17.3），沒加之前畫面維持原本的獎章圖示。
+   ========================================================================== */
+/* 17.1 結果卡：有〔再比一圈〕時它是唯一的主按鈕；〔回去翻一下〕降成次要（白底靛字框＋書本圖示），排在主按鈕右邊。
+   沒有〔再比一圈〕時，〔回去翻一下〕維持主按鈕（原本的規則）。 */
+.fc-res .fc-acts > [data-act="rematch"] { flex: 1 1 200px; }
+.fc-res .fc-acts > [data-act="rematch"] ~ [data-act="review"] { background: #fff; color: var(--fc-night); box-shadow: inset 0 0 0 2px var(--fc-night-3); }
+.fc-res .fc-acts > [data-act="rematch"] ~ [data-act="review"]:hover { background: var(--fc-tint); }
+
+/* 17.2 手機與空卡（容器 ≤ 640）：「在線中」從右欄移到人設名稱下面，副標拿到整個右邊的寬度，16 種人設的副標（最長 11 字）在 390 寬都只佔一行。
+   排法：頭像｜名稱／副標／在線中；下一列「今天歡迎約」；再來戰績、按鈕。 */
+@container (max-width: 640px) {
+  .fc-cb-body { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "face pers" "face on" "avail avail" "stats stats" "act act"; column-gap: 12px; row-gap: 2px; }
+  .fc-cb-who { display: contents; }
+  .fc-cb-who > .fc-face { grid-area: face; align-self: center; }
+  .fc-cb-persona { grid-area: pers; align-self: end; }
+  .fc-cb-on { grid-area: on; justify-self: start; align-self: start; margin-top: 2px; font-size: 13px; }
+  .fc-cb-avail { margin-top: 8px; }
+}
+.fc-cb-persona small { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+/* 戰績小字、暖胎說明：不從「後過線」「30 場」中間斷開，最後一行不留單字 */
+.fc-cb-stats .fc-cb-sub, .fc-cardline small, .fc-pick span, .fc-what li > span:last-child { text-wrap: pretty; }
+.fc-cb-stats .fc-cb-sub { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 17.3 過彎徽記三階：順彎（緩弧）→急彎（直角彎）→髮夾彎（U 形彎）。用形狀分階，不靠顏色；三階同一個暖黃底色。
+   C 路只要在徽記那一個 <li data-hn="badge"> 和結果卡的 <p class="fc-cardline--honor"> 加 data-tier="1|2|3"，
+   原本的獎章圖示就會換成彎道圖形（圖檔 art/badge/badge-tier{1,2,3}.svg，用 mask 吃 currentColor）。 */
+.fc-cb-hn li[data-hn="badge"][data-tier] > svg, .fc-cardline--honor[data-tier] > svg { display: none; }
+.fc-cb-hn li[data-hn="badge"][data-tier]::before, .fc-cardline--honor[data-tier]::before { content: ""; flex: none; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--fc-tier) center / contain no-repeat; mask: var(--fc-tier) center / contain no-repeat; }
+.fc-cardline--honor[data-tier]::before { margin-top: 1px; }
+.fc-cb-hn li[data-tier="1"], .fc-cardline--honor[data-tier="1"] { --fc-tier: url("art/badge/badge-tier1.svg"); }
+.fc-cb-hn li[data-tier="2"], .fc-cardline--honor[data-tier="2"] { --fc-tier: url("art/badge/badge-tier2.svg"); }
+.fc-cb-hn li[data-tier="3"], .fc-cardline--honor[data-tier="3"] { --fc-tier: url("art/badge/badge-tier3.svg"); }
+
+/* 17.4 發起精靈的選項卡：同一列兩張卡等高時，標題和說明靠在一起垂直置中（原本被拉開）；右上的選取圓點不壓到標題 */
+.fc-pick { align-content: center; }
+.fc-picks--2 .fc-pick { padding-right: 46px; }
+
+/* ==========================================================================
+   18. C 路第三輪（12-21，程式設計）：美術 7.2 的 js 配合項
+   ========================================================================== */
+/* 18.1 戰績小字：每一段包 .fc-nw，只在「・」之間換行（不會出現「・1／後過線」） */
+.fc-nw { white-space: nowrap; }
+/* 18.2 近況：▲●▽ 前面加看得到的「最近 5 場」（讀屏讀 ul 的 aria-label，標籤本身 aria-hidden） */
+.fc-recent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.fc-recent-row > .fc-recent { margin: 0; }
+.fc-recent-k { font-size: 13px; font-weight: 700; color: var(--fc-muted, #5B5B66); white-space: nowrap; }
+/* 18.3 資料卡有車隊區時（≥768）：右上角「收進小燈盒」和關閉鈕原本浮在捲動內容上面，車隊區一長、往下捲就從按鈕底下穿過去（美術 7.2 第 6 點）。
+   改成按鈕所在的 68px 是固定的頂列，捲動區從頂列下面開始：內容永遠不會捲到按鈕底下。只動有車隊區的資料卡（.fc-cardbox），其他資料卡維持 6.7 原樣。 */
+@media (min-width: 768px) {
+  .pc-box.fc-cardbox.has-lb.has-scroll > .pc-scroll { margin-top: 68px; padding-top: 0; border-radius: 0 0 var(--r-xl, 24px) var(--r-xl, 24px); }
+  .pc-box.fc-cardbox.has-lb.has-scroll > .pc-scroll > .pc-body { padding-top: 8px; }
+  .pc-box.fc-cardbox.has-lb.has-scroll.is-empty > .pc-scroll { padding-top: 0; }
+}

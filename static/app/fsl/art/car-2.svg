@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="64" height="40" role="img" aria-labelledby="car2t"><title id="car2t">地圖小車：外型 2（青綠・雙細紋）</title>
+<ellipse cx="33" cy="35" rx="27" ry="4" fill="#000" opacity=".2"/>
+<rect x="9" y="3" width="12" height="7" rx="2.5" fill="#12132E"/><rect x="9" y="30" width="12" height="7" rx="2.5" fill="#12132E"/>
+<rect x="42" y="4" width="11" height="6" rx="2.5" fill="#12132E"/><rect x="42" y="30" width="11" height="6" rx="2.5" fill="#12132E"/>
+<rect x="2" y="8" width="7" height="24" rx="2" fill="#1C1E45"/>
+<path d="M8 12 C8 9 12 8 18 8 L44 10 C52 11 60 15 62 20 C60 25 52 29 44 30 L18 32 C12 32 8 31 8 28Z" fill="#262A5C"/>
+<path d="M18 9 L22 9 L16 31 L12 31Z M25 9 L29 9 L23 31 L19 31Z" fill="#7FB8B4"/>
+<path d="M56 16 L63 18 L63 22 L56 24Z" fill="#1C1E45"/>
+<ellipse cx="36" cy="20" rx="7" ry="5.4" fill="#12132E"/>
+<circle cx="36" cy="20" r="4.4" fill="#7FB8B4"/><path d="M37 17.4 A3 3 0 0 1 37 22.6" stroke="#12132E" stroke-width="1.6" fill="none" opacity=".75"/>
+</svg>
