@@ -11,6 +11,7 @@ import { createComposeIdea } from './compose-idea.js';   // 6.6 撰寫區「給�
 import { createShopApp } from './shop/shop-app.js';   // T102 拾光小舖＋留言光效
 import { countWords } from './fb/wordcount.js';      // T107 字數（英文以單字計）；新檔，不會和快取裡的舊 logic.js 對不上
 import { createNudge } from './nudge.js';             // T113（6.6.1）說明書／頭像／換模板 使用率提醒
+import { createSendNudge } from './sendnudge.js';     // 6.7.12 送出前「冬夜小燈」提醒＋送出後小舖泡泡
 import { slot } from './popup-slot.js';              // T113 一次開頁最多一個自己跳出來的東西
 import { K as WALL_K } from './fb/constants.js';      // T113：點亮星空結束時間（小卡的星空那一行只到 11/30）
 import { createTitles } from './titles.js';            // 6.6.5 年度稱號（具名卡左上角徽章、清單、說明書；公開前讀不到）
@@ -26,6 +27,7 @@ let PROFILE = null, PUI = null, K1K = null;
 let YP26 = null;                            // T108「手心的光」活動頁（yp26/yp26.js）：startApp 裡動態載入，出錯不影響主牆
 let SHOP = null, FX = null;   // T102：startApp 裡建立（FX＝留言光效顯示 shop/fx.js）
 let NUDGE = null;                           // T113：startApp 裡建立（nudge.js）；出錯不影響主牆
+let SN = null;                              // 6.7.12：startApp 裡建立（sendnudge.js）；出錯不影響送出
 let TITLES = null;                          // 6.6.5 年度稱號（titles.js）：startApp 裡建立；出錯不影響主牆
 let YTP = null;                             // 6.6.6 得獎人專屬模板＋光效（yt-perks.js）：startApp 裡建立；出錯不影響主牆
 let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EXT 是給資料卡畫面的掛勾（建立後填入）     // T098：startApp 裡建立
@@ -37,7 +39,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.11";   // 6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.7.12";   // 6.7.12 送出前「冬夜小燈」提醒（沒選模板也沒開光效時，送出鍵上方小卡一鍵加上小燈）＋送出後小舖泡泡（沒買過的人，小螢指一下小舖入口）；6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -1280,8 +1282,11 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         });
         rcOverlay.addEventListener('keydown', (e) => { if (e.key === 'Tab') trapFocus(rcOverlay.querySelector('.rc-box'), e); });
 
+        let snBypass = false;                                 // 6.7.12：送出前小卡按了「加上小燈送出／直接送出」→ 這一次不再判斷
         document.getElementById('sendBtn').addEventListener('click', async function() {
             if (this.disabled || rcChecking) return;
+            if (SN && SN.isOpen()) { SN.fromSendBtn(); return; }   // 6.7.12 小卡開著時按原本的送出＝直接送出（剛出現 0.5 秒內忽略）
+            const bypassSn = snBypass; snBypass = false;
             if (!currentUser || !ME) return showToast('資料還在載入，請稍候再試一次。');
 
             let receiver = receiverInput.value.trim().replace(/,\s*$/, '');
@@ -1323,9 +1328,16 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 }
             }
 
+            // 6.7.12 送出前「冬夜小燈」提醒：所有既有檢查之後、真正送出之前（這次送出跳過收件人確認就不問；判斷出錯＝不跳）
+            if (SN && !bypassSn) {
+                const rcRaw = receiverInput.value.trim().replace(/,\s*$/, ''), rcReceiver = receiver;
+                if (SN.maybeOpen({ rcShown: !!approved, send: () => { rcApproved = { raw: rcRaw, receiver: rcReceiver }; snBypass = true; document.getElementById('sendBtn').click(); } })) return;
+            }
+
             const btn = this; btn.disabled = true; btn.style.opacity = '0.6'; btn.innerHTML = '傳送中...';
 
             const sentTheme = currentTheme;
+            const manualAtSend = themeManuallySelected;   // 6.7.12：送出那一刻手動選過模板（送出後會重設）
             const stampsAtSend = hwSentStamps();
             try {
                 // 作者名稱、匿名稱號、等級、額度桶都由伺服器決定；這裡只告訴伺服器「要不要匿名」
@@ -1338,7 +1350,9 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 if (res && res.message) { upsertMessage(res.message); wallPinOwn(res.message.id); }   // 6.7.2：自己剛送出的卡保證上牆（refreshNow 會放上去）
                 if (res && res.me) applyMe(res.me);
                 if (SHOP) SHOP.afterSend(res);   // T102：撰寫區光效回到「不用」
-                if (NUDGE) NUDGE.afterSend(res, sendBody);   // T113：送出後小卡（匿名／假面不出現；等送出提示收起才出現）
+                const snNudged = SN ? SN.nudgedThisSend() : false;   // 6.7.12：這次送出已經跳過送出前小卡 → 送出後小卡、小舖泡泡都不出現
+                const mnPlanned = NUDGE ? NUDGE.afterSend(res, sendBody, { nudged: snNudged }) : false;   // T113：送出後小卡（匿名／假面不出現；等送出提示收起才出現）
+                if (SN) { try { SN.afterSend(res, sendBody, { manual: manualAtSend, mn: !!mnPlanned }); } catch (e) { console.error('[sendnudge]', e); } }   // 6.7.12：用過光效／手動模板就停、統計、小舖泡泡（.mn 優先）
                 refreshNow();
 
                 msgInput.value = ''; msgInput.style.height = '38px'; msgInput.style.overflowY = 'hidden'; syncLenHint();
@@ -1382,6 +1396,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const newMax = data.maxMessages || 50, newDays = data.retentionDays || 30;
             const changed = newMax !== systemSettings.maxMessages || newDays !== systemSettings.retentionDays;
             systemSettings.maxMessages = newMax; systemSettings.retentionDays = newDays;
+            systemSettings.sn = data.sn && typeof data.sn === 'object' ? data.sn : {};   // 6.7.12 後台開關（settings/sn：fx、shop；沒設定＝都開）
             if (changed && messagesLoaded) renderWall();
             return false;
         }
@@ -1887,6 +1902,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             userLevel = Number(me.level) || 1; userLifetimeMessageCount = Number(me.exp) || 0;
             renderMyAvatar();
             if (NUDGE) { try { NUDGE.onMe(); } catch (e) { console.error('[nudge]', e); } }   // T113
+            if (SN) { try { SN.onMe(); } catch (e) { console.error('[sendnudge]', e); } }   // 6.7.12
             inputPanel.style.display = 'block';
             if (!(opts && opts.silent)) updateFestivalUI();
             const ji = me.hw && me.hw.just_infected;
@@ -2069,6 +2085,27 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 skyOpensBank: () => typeof SKY !== 'undefined' && !!SKY,   // 點亮星空開站時已經呼叫 bankOpen：小舖不重複呼叫（I7）
                 canPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim') });   // 6.6r：手心的光活動頁／說明開著時也先等
             FX = SHOP.fx;
+            // 6.7.12 送出前「冬夜小燈」提醒＋送出後小舖泡泡（sendnudge.js）。出錯時送出照常
+            try {
+                const composerEl = document.getElementById('composer');
+                SN = createSendNudge({ meId: SESSION.meId, isAdmin: !!SESSION.isAdmin, db: SESSION.db, nowMs: () => nowMs(),
+                    prefs: () => (ME && ME.prefs) || null,
+                    setLocalPref: (k, v) => { if (ME) { ME.prefs = ME.prefs || {}; ME.prefs[k] = v; } },
+                    savePref: (k, v) => api('POST', 'api/me/prefs', { key: k, value: v }).then(r => { if (r && r.prefs && ME) ME.prefs = r.prefs; return r; }),
+                    els: { composerWrap: document.getElementById('composerWrap'), sendBtn: document.getElementById('sendBtn'), msgInput },
+                    draft: () => ({ to: receiverInput.value.trim().replace(/,\s*$/, '') || '大家', text: msgInput.value.trim(), anon: !!anonCheck.checked,
+                        author: (ME && ME.name) || '', initials: initialsOf((ME && ME.name) || ''), color: avatarColorOf(ME && ME.user_id, ME && ME.name, ME && ME.avatar_color),
+                        themeCls: themeClassOf(currentTheme), decor: (FX_THEMES.has(currentTheme) ? '<span class="fx" aria-hidden="true"></span>' : '') + (FX2_THEMES.has(currentTheme) ? '<span class="fx2" aria-hidden="true"></span>' : '')
+                            + (THEME_PIPS[currentTheme] ? '<span class="pips" aria-hidden="true">' + '<i></i>'.repeat(THEME_PIPS[currentTheme]) + '</span>' : '') }),
+                    fxCtx: () => (SHOP ? { ...SHOP.sendFields().fxCtx, anon: !!anonCheck.checked, theme: currentTheme } : null),
+                    manual: () => themeManuallySelected, fxValue: () => (SHOP && SHOP.picker ? SHOP.picker.value : ''), setFx: (g) => { if (SHOP && SHOP.picker) SHOP.picker.set(g); },
+                    theme: () => currentTheme, isPerkTheme: () => PERK.isPerkTheme(currentTheme),
+                    openPicker: () => { composerEl.classList.add('expanded'); openPicker(); },
+                    tipDay: () => { const t = (NUDGE && NUDGE._s && NUDGE._s.tip) || (ME && ME.prefs && ME.prefs.tpl_tip) || ''; return Number(String(t).split(',')[1]) || 0; },
+                    settings: () => systemSettings.sn || {}, shop: () => SHOP });
+                if (USE_EMULATOR) window.__sn = SN;
+                if (ME) SN.onMe();
+            } catch (e) { SN = null; console.error('[sendnudge] 送出前提醒沒有載入，送出照常', e); }
             if (typeof SKY_EXT === 'object' && SKY_EXT) Object.assign(SKY_EXT, { menuExtra: SHOP.menuExtra, viewerDecor: SHOP.viewerDecor });   // T102：頭像選單「別人的光效」、資料卡的說明書背景與頭像光環（profile-ui.js 讀 ext）
             SHOP.start();
             if (USE_EMULATOR) window.__shop = SHOP;

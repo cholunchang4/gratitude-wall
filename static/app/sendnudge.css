@@ -1,0 +1,134 @@
+/* 6.7.12 送出前「冬夜小燈」提醒（.sn）＋送出後小舖泡泡（.spb）。來源：design/送出前提醒/sendnudge.css（美術總監 2026-12-23）。
+   卓倫 12-23 決定不做「樣式版」，所以 .sn-tpls／.is-tpl 兩段沒有搬過來；其他照原樣。接在 app.css、shop.css、nudge.css 之後載入。 */
+/* ==========================================================================
+   送出前「樣式／光效」提醒（send nudge，class 前綴 .sn）　美術總監 2026-12-23　設計規格.md
+   接在 app.css、shop.css、nudge.css 之後載入；只新增 class，不改既有元件。
+   預覽卡用網站真正的卡片 class（.message-card.card.<模板>.lx.lx-frost），看到的就是牆上的樣子。
+   ========================================================================== */
+:root {
+  --sn-paper: #fffaf6;            /* 小卡底（同 T113 .mn） */
+  --sn-ink: #2b2b33;              /* 標題 13.5:1 */
+  --sn-muted: #5b5b66;            /* 內文 6.5:1 */
+  --sn-brand-ink: #9f1239;        /* 小標、焦點框 7.7:1 */
+  --sn-line: rgba(120,40,60,.14);
+  --sn-night-a: #22305e;          /* 冬夜窗景（預覽區）上 */
+  --sn-night-b: #121a38;          /* 下 */
+  --sn-cap: #dbe6ff;              /* 預覽區小字 on #1a2448：11.9:1 */
+  --sn-shadow: 0 2px 4px rgba(64,24,32,.06), 0 18px 44px -12px rgba(64,24,32,.34);
+}
+
+.sn { position: fixed; z-index: 90002; width: 460px; box-sizing: border-box; padding: 16px 16px 12px; border-radius: 20px;
+  background: var(--sn-paper); color: var(--sn-ink); border: 1px solid var(--sn-line); box-shadow: var(--sn-shadow);
+  font-family: var(--font); opacity: 0; transform: translateY(10px);
+  transition: opacity 240ms var(--ease-out), transform 320ms var(--ease-out); }
+.sn.is-in { opacity: 1; transform: none; }
+.sn:focus, .sn:focus-visible { outline: none; }   /* 小卡本身被程式聚焦（讓報讀念標題），不畫焦點框；裡面的按鈕才畫 */
+/* 尖角：對準「送出」鍵中心（left 由程式算，--sn-ax） */
+.sn-arrow { position: absolute; bottom: -8px; left: var(--sn-ax, 50%); width: 16px; height: 16px; margin-left: -8px; transform: rotate(45deg);
+  background: var(--sn-paper); border-right: 1px solid var(--sn-line); border-bottom: 1px solid var(--sn-line); border-bottom-right-radius: 4px; }
+
+.sn-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--sn-muted);
+  display: grid; place-items: center; cursor: pointer; }
+.sn-x:hover { background: rgba(0,0,0,.05); color: var(--sn-ink); }
+.sn-x svg { width: 18px; height: 18px; }
+
+.sn-body { display: grid; grid-template-columns: 168px 1fr; gap: 14px; align-items: center; }
+.sn-txt { min-width: 0; padding-right: 28px; }   /* 右上留給 ✕ */
+.sn-k { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 700 13px/1.3 var(--font); color: var(--sn-brand-ink); }
+.sn-k svg { width: 14px; height: 14px; flex: none; }
+.sn h3 { margin: 0; font: 800 18px/1.35 var(--font); color: var(--sn-ink); text-wrap: balance; }
+.sn .nw { white-space: nowrap; }
+.sn-d { margin: 6px 0 0; font: 500 14px/1.6 var(--font); color: var(--sn-muted); }
+.sn-d b { color: var(--sn-ink); font-weight: 700; white-space: nowrap; }
+
+/* ---- 預覽區：冬夜窗景＋這張卡加上光效的樣子 ---- */
+.sn-pv { position: relative; height: 150px; border-radius: 16px; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(60% 45% at 50% 108%, rgba(255,190,110,.28), transparent 70%), linear-gradient(170deg, var(--sn-night-a), var(--sn-night-b)); }
+.sn-pv .stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sn-pv .cap { position: absolute; left: 10px; top: 8px; z-index: 3; font: 700 12px/1 var(--font); color: var(--sn-cap); letter-spacing: .5px; }
+/* 預覽卡：真的卡片 class，固定尺寸、不受牆面定位與手機 .card 規則影響 */
+.sn-pv .message-card.card { position: relative !important; left: auto !important; top: auto !important; margin: 14px 0 0 !important;
+  width: 148px !important; min-width: 0; max-width: none; height: auto !important; --s: .72 !important; --rot: -2deg; transform: rotate(var(--rot)) !important;
+  cursor: default; animation: none; pointer-events: none; }
+.sn-pv .card-text { -webkit-line-clamp: 2 !important; }
+.sn-pv .card-to, .sn-pv .author span { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis; }
+.sn-pv .card-foot { flex-wrap: nowrap !important; }
+.sn-pv .like { min-height: 18px; padding: 0 7px; }
+.sn-pv .like::after { display: none; }
+.sn-pv .like svg { width: 9px; height: 9px; }
+
+/* ---- 按鈕 ---- */
+.sn-go { margin-top: 14px; width: 100%; height: 48px; border: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: #fff; font: 700 16px var(--font); background: linear-gradient(135deg, var(--action-a, #d62f45), var(--action-b, #c9184a)); box-shadow: 0 6px 16px -4px rgba(201,24,74,.5); cursor: pointer; }
+.sn-go:hover { filter: brightness(1.05); }
+.sn-go svg { width: 20px; height: 20px; flex: none; }
+.sn-row { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sn-alt { height: 44px; padding: 0 10px; border-radius: 12px; border: 1.5px solid #9c858c; background: #fff; color: var(--sn-ink); font: 700 15px var(--font); cursor: pointer; white-space: nowrap; }
+.sn-alt:hover { background: #fff1ea; }
+.sn-go:focus-visible, .sn-alt:focus-visible, .sn-x:focus-visible { outline: 3px solid var(--sn-brand-ink); outline-offset: 2px; }
+.sn-foot { margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sn-off { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 8px; font: 600 13px var(--font); color: var(--sn-muted); cursor: pointer; user-select: none; }
+.sn-off input { width: 18px; height: 18px; margin: 0; accent-color: var(--sn-brand-ink); }
+.sn-hint { font: 500 12px var(--font); color: var(--sn-muted); }
+/* 剛出現的 0.5 秒不接受點擊（避免連點「送出」誤按到小卡上的鈕） */
+.sn.is-guard .sn-go, .sn.is-guard .sn-alt { pointer-events: none; }
+
+.sn-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---- 平板直式 ---- */
+@media (max-width: 768px) {
+  .sn { left: 12px !important; right: 12px; width: auto; max-width: 520px; }
+  .sn-arrow { display: none; }
+}
+/* ---- 手機 ---- */
+@media (max-width: 480px) {
+  .sn { padding: 14px 14px 10px; border-radius: 20px; }
+  .sn-body { grid-template-columns: 132px 1fr; gap: 12px; align-items: start; }
+  .sn-pv { height: 132px; }
+  .sn-pv .message-card.card { width: 120px !important; --s: .6 !important; margin-top: 12px !important; }
+  .sn h3 { font-size: 17px; }
+  .sn-d { font-size: 14px; line-height: 1.55; }
+  .sn-txt { padding-right: 22px; }
+}
+@media (max-width: 360px) {
+  .sn-body { grid-template-columns: 112px 1fr; gap: 10px; }
+  .sn-pv .message-card.card { width: 104px !important; --s: .54 !important; }
+  .sn-alt { font-size: 14px; padding: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn { transition: none; transform: none; }
+}
+
+/* ==========================================================================
+   小舖泡泡 .spb（r2，卓倫 12-23）：小螢從小舖入口旁冒出一句話，箭頭指向入口。
+   沒有任何按鈕；6 秒後自己淡出（滑鼠停在泡泡上會暫停）；點泡泡＝進小舖（非必要）；點其他地方＝收起。
+   不搶焦點、aria-hidden（報讀由 aria-live 念一次）。位置由程式依入口 getBoundingClientRect 算（--ax＝箭頭 x）。
+   ========================================================================== */
+.spb { position: fixed; z-index: 90003; display: flex; align-items: center; gap: 8px; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box;
+  padding: 8px 14px 8px 6px; border-radius: 18px; background: #fffaf2; color: #3a2410; font: 700 14px/1.45 var(--font);
+  box-shadow: 0 0 0 1px rgba(160,100,40,.16), 0 10px 24px -8px rgba(58,36,16,.45); cursor: pointer; user-select: none;
+  opacity: 0; transform-origin: var(--ax, 28px) 100%; }
+.spb[data-dir="up"] { transform-origin: var(--ax, 28px) 0; }
+.spb-xf { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #3b2f66 0 58%, #2a2348 100%); }
+.spb-xf .xf { width: 38px; height: 38px; }
+.spb-t { min-width: 0; text-wrap: balance; }
+.spb-arrow { position: absolute; left: var(--ax, 28px); width: 14px; height: 14px; margin-left: -7px; background: #fffaf2; transform: rotate(45deg); }
+.spb[data-dir="down"] .spb-arrow { bottom: -6px; box-shadow: 1px 1px 0 rgba(160,100,40,.16); }
+.spb[data-dir="up"] .spb-arrow { top: -6px; box-shadow: -1px -1px 0 rgba(160,100,40,.16); }
+/* 進場：輕輕彈出（0.42 秒，一次）；淡出 0.4 秒 */
+.spb.is-in { opacity: 1; animation: spbIn .42s cubic-bezier(.34,1.56,.64,1) both; }   /* opacity 寫死：動畫被停用（省電、截圖工具）時泡泡也看得到 */
+.spb.is-out { opacity: 0; animation: spbOut .4s ease-in both; }
+@keyframes spbIn { 0% { opacity: 0; transform: scale(.7) translateY(6px); } 100% { opacity: 1; transform: none; } }
+@keyframes spbOut { 0% { opacity: 1; } 100% { opacity: 0; transform: translateY(4px); } }
+/* 入口同時亮一下（兩圈光，2.4 秒內結束），讓視線從泡泡落到入口 */
+.ent.is-call, .ent-bt.is-call { animation: entCall 1.2s ease-out 2; }
+@keyframes entCall { 0% { box-shadow: var(--sh-1), 0 0 0 0 rgba(255,190,90,.75); } 100% { box-shadow: var(--sh-1), 0 0 0 14px rgba(255,190,90,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .spb.is-in { animation: spbFade .2s linear both; } .spb.is-out { animation: spbFadeOut .2s linear both; }
+  .ent.is-call, .ent-bt.is-call { animation: none; box-shadow: var(--sh-1), 0 0 0 3px rgba(242,173,61,.9); }
+}
+body.lx-rm .spb.is-in { animation: spbFade .2s linear both; }
+@keyframes spbFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spbFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@media (max-width: 360px) { .spb { font-size: 13px; padding-right: 12px; } .spb-xf { width: 34px; height: 34px; } .spb-xf .xf { width: 32px; height: 32px; } }

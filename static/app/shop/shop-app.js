@@ -58,7 +58,8 @@ export function createShopApp(d) {
 
   ui = createShopUI({
     api, nowMs: d.nowMs, start, amounts: BANK.amounts, previewAt,
-    meAvatar: () => domPhoto() || mine.photo, mePcFilled: () => mine.filled, onOpen: loadMine,
+    meAvatar: () => domPhoto() || mine.photo, mePcFilled: () => mine.filled,
+    onOpen: () => { loadMine(); try { window.dispatchEvent(new CustomEvent('shop:open')); } catch (e) { /* 略 */ } },   // 6.7.12 小舖泡泡：今天打開過小舖就不再提醒
     meName: d.meName, meInitial: d.meInitial, meColor: d.meColor, recentCard: d.recentCard, msgOf: d.msgOf, themeClass: d.themeClass, fx,
     getStatic: () => String((d.prefs() || {}).fx_static || '') === '1',
     setStatic: async (v) => { fx.setStatic(v); await d.savePref('fx_static', v ? '1' : '0'); },
@@ -106,6 +107,7 @@ export function createShopApp(d) {
       if (d.relayout && affected) { if (window.__shopRelayouts !== undefined) window.__shopRelayouts++; setTimeout(() => d.relayout(), 0); }
     }
     if (k === 'inv') { syncSwatches(); try { window.dispatchEvent(new CustomEvent('shop:inv')); } catch (e) { /* 略 */ } }   // 6.7.10：撰寫區靈感包入口跟著抽屜（管理員的虛擬擁有）
+    if (k === 'ledger') { try { window.dispatchEvent(new CustomEvent('shop:ledger')); } catch (e) { /* 略 */ } }   // 6.7.12 小舖泡泡：買過一次就永久停
     if (k === 'fx') fx.redecorate();
     if (picker && (k === 'inv' || k === 'fxq' || k === 'fx' || k === 'items')) picker.refresh();
     ui.onData(k);

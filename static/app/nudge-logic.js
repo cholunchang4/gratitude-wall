@@ -72,9 +72,10 @@ export function markSnooze(logStr, today) {
   return formatLog(g);
 }
 
-/** 樣式小提示今天能不能出現 */
-export function canShowTip(tipStr, today, tplSeen) {
+/** 樣式小提示今天能不能出現。snStr＝prefs.sn（6.7.12 送出前提醒／小舖泡泡）：今天已經出現過其中一個就不出現（同一天只出現一個） */
+export function canShowTip(tipStr, today, tplSeen, snStr = '') {
   if (String(tplSeen || '') === '1') return false;
+  if (Number(String(snStr || '').split(',')[0]) === today) return false;
   const t = parseTip(tipStr);
   return t.n < LIMITS.tipDays && t.day !== today;
 }

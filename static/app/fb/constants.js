@@ -185,7 +185,9 @@ export const K = Object.freeze({
     "fx_static",
     "tpl_seen",
     "tpl_tip",
-    "nd_log"
+    "nd_log",
+    "sn",
+    "snc"
   ],
   "PHOTO_PREFIXES": [
     "data:image/webp;base64,",

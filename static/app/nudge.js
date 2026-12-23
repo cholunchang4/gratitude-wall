@@ -207,11 +207,13 @@ export function createNudge(deps) {
   }
 
   // ① 送出後：等送出提示收起 600ms 後才出現；這段時間開始打下一張卡或開了視窗就取消（不算次數）
-  function afterSend(res, sentBody) {
+  // 6.7.12：opts.nudged＝這次送出已經跳過送出前提醒（一次送出最多一個東西）→ 這次不出現、不算次數。回傳 true＝這次排了小卡（小舖泡泡讓位）
+  function afterSend(res, sentBody, opts = {}) {
     try {
       const anon = !!((sentBody && sentBody.anonymous) || (res && res.message && res.message.author && res.message.author.anonymous) || (res && res.message && res.message.mode && res.message.mode !== 'named'));
       hideTip();
-      if (anon || S.cardShownThisLoad || S.mn || !variant() || !N.canShowCard(logNow(), today())) return;
+      if (opts.nudged) return false;
+      if (anon || S.cardShownThisLoad || S.mn || !variant() || !N.canShowCard(logNow(), today())) return false;
       const seq = ++S.sendSeq, t0 = Date.now();
       const toastUp = () => !!document.querySelector('#wallToast.show, #yp26Hint:not([hidden])');
       const tick = () => {
@@ -225,7 +227,8 @@ export function createNudge(deps) {
         }, 600);
       };
       setTimeout(tick, 200);
-    } catch (e) { console.error('[nudge]', e); }
+      return true;
+    } catch (e) { console.error('[nudge]', e); return false; }
   }
   // ② 放大檢視一張寫給我的卡（收件人含我、作者不是我）
   function onFocusCard(card, msg, { list = false, stage = null } = {}) {
@@ -276,13 +279,13 @@ export function createNudge(deps) {
   function maybeTip() {
     clearTimeout(S.tipTimer);
     if (S.tipShownThisLoad || S.tn || S.mn || !deps.meReady() || tplSeen()) return;
-    if (!N.canShowTip(tipNow(), today(), tplSeen())) return;
+    if (!N.canShowTip(tipNow(), today(), tplSeen(), pref('sn'))) return;
     S.tipTimer = setTimeout(() => {
       if (S.tipShownThisLoad || S.tn || S.mn || tplSeen() || busy()) return;
       if (!E.composerWrap.contains(document.activeElement)) return;
       if (!E.styleBtn.getClientRects().length) return;                // 手機撰寫區還沒展開：看不到「樣式」按鈕
       const info = deps.tipInfo(); if (!info || !(info.n > 0) || !info.name) return;
-      if (!N.canShowTip(tipNow(), today(), tplSeen())) return;
+      if (!N.canShowTip(tipNow(), today(), tplSeen(), pref('sn'))) return;
       const el = document.createElement('section');
       el.className = 'tn is-pre'; el.id = 'tnTip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'tnT');
       el.innerHTML = tipHtml(info);

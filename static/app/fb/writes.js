@@ -195,7 +195,10 @@ export function buildPref(store, key, value) {
   // T113 使用率提醒的紀錄（格式和 database.rules.json 一致；規則在伺服器端再檢查一次）
   if ((key === 'tpl_seen' && !['1', ''].includes(value))
       || (key === 'tpl_tip' && value !== '' && !/^[0-9]{1,3},[0-9]{8}$/.test(value))
-      || (key === 'nd_log' && value !== '' && !/^[0-9]{1,3},[0-9]{0,8},[0-9]{0,8},[0-9]{1,2},[0-9]{0,8}$/.test(value))) {
+      || (key === 'nd_log' && value !== '' && !/^[0-9]{1,3},[0-9]{0,8},[0-9]{0,8},[0-9]{1,2},[0-9]{0,8}$/.test(value))
+      // 6.7.12 送出前提醒＋小舖泡泡（sendnudge-logic.js SN_RE／SNC_RE）
+      || (key === 'sn' && value !== '' && !/^([0-9]{8})?,[fs]?,[0-2],[0-9]{1,3},[01],([0-9]{8})?,[0-9]{1,3},[0-9]{1,3},[01]$/.test(value))
+      || (key === 'snc' && value !== '' && !/^[0-9]{1,3}([.][0-9]{1,3}){8}$/.test(value))) {
     throw new WallError(400, 'BAD_REQUEST', '送出的資料格式不正確，請重新整理頁面後再試一次。');
   }
   const me = store.meId;

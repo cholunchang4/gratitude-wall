@@ -38,7 +38,10 @@ export const LIVE_EVENTS = [
     id: 'nudge', name: '認識彼此',
     visible: () => true,
     mount: (container, ctx) => import('./nudge-admin.js').then(m => m.mountNudgeAdmin({ container, call: ctx.call, now: ctx.now, db: ctx.session && ctx.session.db,
-      onStats: (text) => ctx.onStats('nudge', text) })),
+      onStats: (text) => ctx.onStats('nudge', text) }))
+      // 6.7.12 送出前提醒＋小舖泡泡：同一區最下面一小塊（bankAdmin op 'sn_stats'，只回總數）；載入失敗不影響上面的數字
+      .then((r) => import('./sn-admin.js').then(m => { m.mountSnAdmin({ container, call: ctx.call, now: ctx.now, db: ctx.session && ctx.session.db, meId: ctx.session && ctx.session.meId }); return r; })
+        .catch((e) => { console.error('[sn-admin]', e); return r; })),
   },
 ];
 
