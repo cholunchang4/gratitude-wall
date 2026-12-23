@@ -44,6 +44,7 @@ export const DEFS = `<svg id="${DEFS_ID}" width="0" height="0" style="position:a
 <symbol id="lf-frost" viewBox="0 0 12 12"><rect x="3.4" y="3" width="5.2" height="6.4" rx="2.4" fill="#ffd68a" stroke="#6f8fbf" stroke-width="1"/><path d="M6 1.2V3M4.6 9.6h2.8" stroke="#6f8fbf" stroke-width="1" stroke-linecap="round"/></symbol>
 <symbol id="lf-crown" viewBox="0 0 12 12"><path d="M2 9.2 1.6 4.2l2.5 2L6 2.6l1.9 3.6 2.5-2-.4 5z" fill="#d9a830" stroke="#8a5f0c" stroke-width=".6" stroke-linejoin="round"/><rect x="2" y="9.6" width="8" height="1.4" rx=".5" fill="#b8861c"/></symbol>
 <symbol id="lf-galaxy" viewBox="0 0 12 12"><path d="M6 10.6S1.4 7.8 1.4 4.6A2.4 2.4 0 0 1 6 3.5a2.4 2.4 0 0 1 4.6 1.1C10.6 7.8 6 10.6 6 10.6z" fill="#8fb0e8" stroke="#3b5a9a" stroke-width=".6"/><circle cx="4.6" cy="5" r=".6" fill="#fff"/><circle cx="7.4" cy="6.2" r=".5" fill="#f3dc9a"/></symbol>
+<symbol id="lf-dawn" viewBox="0 0 24 24"><path d="M12 9V5M7 11L4.6 8.6M17 11l2.4-2.4" stroke="#e0901f" stroke-width="2" stroke-linecap="round"/><path d="M6 17a6 6 0 0 1 12 0z" fill="#ffc35a"/><path d="M3 17.4h18" stroke="#e0901f" stroke-width="2.2" stroke-linecap="round"/><path d="M8 20.6h8" stroke="#86b8e6" stroke-width="2" stroke-linecap="round"/></symbol><!-- 6.8 初光 -->
 </defs></svg>`;
 /** 確保頁面上有一份共用 defs */
 export function ensureDefs(doc = document) { if (!doc.getElementById(DEFS_ID)) doc.body.insertAdjacentHTML('afterbegin', DEFS); }
@@ -86,12 +87,12 @@ export const pack = () => '<div class="pack" aria-hidden="true"><svg class="box"
 
 // ---------------------------------------------------------------- 縮圖（商品卡、抽屜、後台、確認框）
 // 6.7.4 光效 v2：螢火 4→6、流光 0→2（柔光尾＋實邊）、雪光 5→8；6.6.6 crown／galaxy：得獎人專屬光效（yt-perks.css）
-export const LAYERS = Object.freeze({ firefly: 6, stream: 2, snow: 8, frost: 4, crown: 6, galaxy: 6 });   // 6.7.4 專屬款 v2：1 金屬箔框＋1 跑光環＋4 星芒
+export const LAYERS = Object.freeze({ firefly: 6, stream: 2, snow: 8, frost: 4, crown: 6, galaxy: 6, dawn: 7 });   // 6.8 初光 7 層（gift27.css）   // 6.7.4 專屬款 v2：1 金屬箔框＋1 跑光環＋4 星芒
 /** 光效的圖層（卡片裡的 .lx-layer）；v2 雪光多一層頂邊積雪、專屬款（金芒／銀潮）多一個頂上紋章，都用 .lx-cap（放在 layer 外面，layer 會裁切） */
 export const fxLayer = (style) => `<span class="lx-layer" aria-hidden="true">${'<i></i>'.repeat(LAYERS[style] ?? 0)}</span>`
   + (style === 'snow' || style === 'crown' || style === 'galaxy' ? '<span class="lx-cap" aria-hidden="true"></span>' : '');   // 雪光＝積雪；專屬款＝頂上紋章
 /** 光效小圖示的底色 class：雪光／冬夜小燈 is-cool；6.6.6 得獎人專屬 is-crown／is-galaxy（yt-perks.css） */
-export const fxTone = (style) => (style === 'snow' || style === 'frost' ? ' is-cool' : style === 'crown' || style === 'galaxy' ? ` is-${style}` : '');
+export const fxTone = (style) => (style === 'snow' || style === 'frost' ? ' is-cool' : style === 'crown' || style === 'galaxy' || style === 'dawn' ? ` is-${style}` : '');   // 6.8 is-dawn
 export const fxBadge = (style) => `<span class="lx-ic${fxTone(style)}" role="img" aria-label="${esc((T.fxNames[style] || '') + '光效')}">${fxIcon(style)}</span>`;
 const THEME_CLS = { 'theme-lamp': 't-lamp', 'theme-snowlantern': 't-snowlantern' };
 export function miniCard(themeCls = '', style = '', live = true) {
@@ -103,7 +104,7 @@ const bgwin = (frost) => `<svg viewBox="0 0 120 80" width="116" aria-hidden="tru
 const halo = (warm) => `<span class="sh-halo${warm ? ' is-warm' : ''}"><span>曉雯</span></span>`;
 const title = (t) => `<span class="sh-title"><i>雯</i>周曉雯 <b>${t}</b></span>`;
 const ticket = () => '<svg viewBox="0 0 120 70" width="112" aria-hidden="true"><path d="M8 10h104v16a9 9 0 0 0 0 18v16H8V44a9 9 0 0 0 0-18z" fill="#fff" stroke="#e3c08e" stroke-width="2"/><path d="M40 12v46" stroke="#e3c08e" stroke-dasharray="4 4"/><text x="76" y="44" text-anchor="middle" font-size="22" font-weight="800" fill="#8a4b0a" font-family="sans-serif">×3</text><rect x="14" y="22" width="20" height="26" rx="4" fill="#fff8ea" stroke="#f0d9b5"/></svg>';
-const badge = () => BADGE_ART.replace('<svg ', '<svg width="56" ');   // 6.7.8：小舖／抽屜縮圖和名字旁徽章同一張新圖（一碗湯圓燈）
+const badge = (g) => (BADGE_ART_OF[g] || BADGE_ART).replace('<svg ', '<svg width="56" ');   // 6.8 每枚徽章自己的圖（BADGE_ART_OF）   // 6.7.8：小舖／抽屜縮圖和名字旁徽章同一張新圖（一碗湯圓燈）
 const tangyuan = () => '<svg viewBox="0 0 60 50" width="64" aria-hidden="true"><path d="M8 24h44a22 22 0 0 1-44 0z" fill="#fff" stroke="#e3c08e" stroke-width="2"/><circle cx="24" cy="22" r="7" fill="#fff" stroke="#f0d9b5"/><circle cx="36" cy="21" r="7" fill="#ffd1dc"/><path d="M20 8q2-4 0-7M30 8q2-4 0-7M40 8q2-4 0-7" stroke="#d9c3a0" stroke-width="1.6" fill="none"/></svg>';
 const idea = () => '<div class="sh-idea">謝謝你那天在<u>＿＿</u>的時候<u>＿＿</u>⋯</div>';
 /** 商品（或抽屜一列）的縮圖。it＝{ sku?, g, ty, fx, th, c } */
@@ -122,7 +123,7 @@ export function thumbOf(it, { ticketCard = false, live = true } = {}) {
     case 'halo': return halo(g === 'halo_candle');
     case 'bg': return bgwin(g === 'bg_frost');
     case 'title': return title(g === 'ttl_winter' ? '冬夜守燈人' : '清晨巡燈人');
-    case 'badge': return badge();
+    case 'badge': return badge(g);
     case 'gift': return tangyuan();
     default: return '';
   }
@@ -138,6 +139,10 @@ export const typeIcon = (it) => ic(it.k === 'perm' ? 'home' : it.k === 'rent' ? 
 // me＝{ name, ini, color, photo }（photo＝data:image 或 https 網址，沒有就空字串）；rc＝{ text, to }
 export const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-9-9c-1.4-3.2.6-7 4.2-7 2 0 3.4 1.1 4.8 2.8C13.4 5.1 14.8 4 16.8 4c3.6 0 5.6 3.8 4.2 7-2 4.6-9 9-9 9z"/></svg>';
 export const BADGE_ART = '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><circle cx="30" cy="24" r="22" fill="#ffcf5a" stroke="#3a1a0c" stroke-width="2.5"/><circle cx="30" cy="22" r="14" fill="#fff0b8"/><g fill="#fff8ea" stroke="#fff8ea" stroke-width="6" stroke-linejoin="round"><circle cx="20" cy="26" r="7.5"/><circle cx="40" cy="26" r="7.5"/><circle cx="30" cy="21.5" r="8"/><path d="M5 30h50c0 12-11 21-25 21S5 42 5 30z"/><path d="M21 50h18l-2 6H23z"/></g><ellipse cx="30" cy="30" rx="24" ry="6" fill="#fbe3bf" stroke="#3a1a0c" stroke-width="3"/><circle cx="20" cy="26" r="7.5" fill="#fff" stroke="#3a1a0c" stroke-width="2.6"/><circle cx="40" cy="26" r="7.5" fill="#fff" stroke="#3a1a0c" stroke-width="2.6"/><circle cx="30" cy="21.5" r="8" fill="#ff8fb0" stroke="#3a1a0c" stroke-width="2.6"/><path d="M5 30h50c0 12-11 21-25 21S5 42 5 30z" fill="#d4163f" stroke="#3a1a0c" stroke-width="3" stroke-linejoin="round"/><path d="M21 50h18l-2 6H23z" fill="#a50f31" stroke="#3a1a0c" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 35q2 7 9 10" stroke="#ff8aa3" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+/** 6.8 2027 一起跨年（美術總監 art.js BADGE_DAWN_S：深夜藍圓＋地平線＋半顆太陽＋一點光；圖裡沒有字） */
+export const BADGE_DAWN_S = '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><circle cx="30" cy="30" r="27.5" fill="#1d2557" stroke="#ffd58a" stroke-width="5"/><path d="M6.3 38A25 25 0 0 0 53.7 38z" fill="#0e1440"/><path d="M15 38a15 15 0 0 1 30 0z" fill="#ffc35a"/><path d="M20.5 38a9.5 9.5 0 0 1 19 0z" fill="#fff0c4"/><path d="M5.5 38.4h49" stroke="#ffd58a" stroke-width="3.6"/><circle cx="30" cy="15" r="5.6" fill="#f2f8ff"/></svg>';
+/** 徽章 g → 圖（沒列的用湯圓燈 BADGE_ART） */
+export const BADGE_ART_OF = Object.freeze({ bd_together27: BADGE_DAWN_S });
 const TANG_ART = '<svg viewBox="0 0 60 50" aria-hidden="true" focusable="false"><path d="M8 24h44a22 22 0 0 1-44 0z" fill="#fff" stroke="#e3c08e" stroke-width="2.5"/><path d="M8 24h44" stroke="#c9184a" stroke-width="3"/><circle cx="24" cy="21" r="7" fill="#fff" stroke="#f0d9b5" stroke-width="1.5"/><circle cx="36" cy="20" r="7" fill="#ffd1dc"/><path d="M20 9q2-4 0-7M30 9q2-4 0-7M40 9q2-4 0-7" stroke="#d9c3a0" stroke-width="1.8" fill="none"/></svg>';
 export const SEAL_COLORS = ['#c9184a', '#b45309', '#2f6b48'];
 /** 光印的字（T.sealFaces，\n 換行）→ { t（HTML）, c（顏色）} */

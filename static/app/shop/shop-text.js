@@ -107,7 +107,7 @@ export const T = Object.freeze({
   // 8. 我的小抽屜
   drawer: {
     h1: '租用中・次數包', h2: '帶回家的', h2s: '永久', h3: '已經到期', h3s: '用它寫過的卡都還留著',
-    rent: '租用中・剩 {d} 天', rentToday: '今天到期', until: '到 {date}', pack: '還有 {n} 次', packSub: '次數不會過期',
+    rent: '租用中・剩 {d} 天', rentToday: '今天到期', until: '到 {date}', pack: '還有 {n} 次', packSub: '次數不會過期', packUntil: '{date} 前可用', packGone: '已過期（{date}）',   // 6.8 有固定到期的次數包（初光）
     badge: '戴著・剩 {d} 天', badgeSub: '同時只能戴 1 枚', expired: '{date} 到期', again: '再租 {d} 天・{p}', use: '用在下一張卡', off: '取下',
     empty: '抽屜還空著。先去「試試看」那一排逛逛？',
     admSub: '管理員・自動擁有', admFx: '管理員・不限次數',   // 6.7.10
@@ -151,6 +151,7 @@ export const T = Object.freeze({
     retro: '小螢找到你以前寫的卡', pc_cell: '你的說明書多了一頁光', pc_done: '說明書裝訂完成', ev: '活動的光點',
     'ev26.pick': '天燈座亮了', 'ev26.link': '連星座亮了', 'ev26.lab': '實驗座亮了', 'ev26.all3': '你的星座完成了',
     'ev26.t1': '全公司點亮「初星」', 'ev26.t2': '全公司點亮「繁星」', 'ev26.t3': '全公司點亮「銀河傳說」',
+    'ny27.gift': '小螢的新年禮物', 'ny27.together': '2027 一起跨年',   // 6.8（GDD r2：不要顯示成「補發的東西」）
     admin: '補發的光點', buy: '換了東西', x_del: '這張卡的光收回了', x_adm: '這筆光點收回了', refund: '退回的光點', give: '補發的東西',
   },
   // 暫停營業（依 bankcfg 切換）
@@ -171,7 +172,7 @@ export const T = Object.freeze({
     later: '晚點再去', go: '提著燈進去看看', closeAria: '關閉',
   },
   // 光效名稱（小圖示 aria-label、清單）
-  fxNames: { firefly: '螢火', stream: '流光', snow: '雪光', frost: '冬夜小燈', crown: '金芒', galaxy: '銀潮' },   // 6.6.6 crown／galaxy＝得獎人專屬光效（定稿名稱，和 fb/perks-logic.js PERK_TEXT 一起改）
+  fxNames: { firefly: '螢火', stream: '流光', snow: '雪光', frost: '冬夜小燈', crown: '金芒', galaxy: '銀潮', dawn: '初光' },   // 6.8 dawn＝小螢的新年禮物「初光」   // 6.6.6 crown／galaxy＝得獎人專屬光效（定稿名稱，和 fb/perks-logic.js PERK_TEXT 一起改）
   fxAria: '{name}光效', fxListAria: '有光效：{name}',
   // 第 13 節名稱（商品資料沒有 n 時的後備；後台改名以 shop/items 為準）
   frostName: '冬夜小燈', frostStory: '小螢送給每一個人的：卡片一角，一盞安靜的小燈。',
@@ -182,7 +183,8 @@ export const T = Object.freeze({
     ttl_pick: ['清晨巡燈人', '救援小燈', '咖啡續杯中', '現場小太陽', '默默補位中', '報表魔法師', '耐心滿格', '儀器好朋友', '說到做到', '今天也發光'],
     ttl_winter: ['冬夜守燈人'],
   },
-  badgeNames: { bd_dongzhi: '冬至・一盞湯圓燈' },
+  badgeNames: { bd_dongzhi: '冬至・一盞湯圓燈', bd_together27: '2027 一起跨年' },
+  badgeTips: { bd_together27: '2027 一起跨年｜跨年那一刻在場' },   // 6.8 名字旁徽章的滑過說明
   eq: {
     wear: '換上', swap: '換一枚', off: '取下', wearing: '戴著', pick: '選款式', pickH: '選一款稱號', pickP: '稱號會寫在你每張具名卡的名字旁邊；匿名卡不會顯示。',
     badgeAria: '徽章：{name}', titleNow: '現在：{t}', on: '已經換上了。', offDone: '取下了，東西還在抽屜裡。',

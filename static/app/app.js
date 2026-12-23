@@ -19,6 +19,8 @@ import { createYtPerks } from './yt-perks.js';         // 6.6.6 得獎人專屬�
 import * as PERK from './fb/perks-logic.js';           // 6.6.6
 import * as NYT from './newyear-time.js';
 import { ref as fbRef, get as fbGet } from '../vendor/firebase-sdk.js';   // 6.7.10 試玩名單閘門（fslgate；SDK 已由 fb/session.js 載入，不多下載）
+import * as ST27 from './gift27-stamp.js';
+import * as NY27L from './gift27-logic.js';         // 6.8 新年禮物的純函式（期間、時間窗；只有幾個小函式，期間外也只用來判斷要不要載入）         // 6.8「2027 第一張」卡角印記（純字串；只有伺服器蓋了 fy 的具名卡才畫）
 import { createNyTease } from './newyear-tease.js';   // 6.7.6 跨年煙火預告（票根＋說明視窗；12/31 23:59:50 退場）             // 6.7.1 跨年「光年」：期間、倒數小字、標題（煙火引擎 newyear.js 只在期間內動態載入）
 // 資料改由 Firebase Realtime Database 提供（fb/backend.js 把 5.5 的 api/... 對應到資料庫的讀寫與即時監聽）。
 // 等級、配額、解鎖、萬聖變身的判斷在 fb/logic.js，資料庫規則（database.rules.json）在伺服器端再強制檢查一次。
@@ -39,7 +41,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.7.12";   // 6.7.12 送出前「冬夜小燈」提醒（沒選模板也沒開光效時，送出鍵上方小卡一鍵加上小燈）＋送出後小舖泡泡（沒買過的人，小螢指一下小舖入口）；6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.8";   // 6.8 小螢的新年禮物（1/1～1/10 登入收禮：初光光效＋「2027 一起跨年」徽章＋「2027 第一張」卡角印記；疊在 6.7.12 上）；6.7.12 送出前「冬夜小燈」提醒（沒選模板也沒開光效時，送出鍵上方小卡一鍵加上小燈）＋送出後小舖泡泡（沒買過的人，小螢指一下小舖入口）；6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -1496,6 +1498,31 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         }
         function likeCountOf(msg) { return Number(msg.likeCount) || 0; }
 
+        // 6.8 蓋章動畫：只在「本人、剛寫的卡（10 分鐘內）、這台裝置第一次看到印記」時播一次，並跳一句提示；看過的卡記在 localStorage
+        const ST27_SEEN_KEY = 'ny27_st_seen';
+        const st27Fresh = new Set();   // 6.8 這次剛收到印記、還沒畫過蓋章動畫的卡
+        // 6.8 資料一進來就判斷（不靠卡有沒有畫在牆上）：我 10 分鐘內寫的具名卡第一次帶 fy → 記下、提示一次
+        function st27Check(msg) {
+            if (!msg || !msg.isMine || !ST27.hasStamp(msg) || !(nowMs() - (msg.timestamp || 0) < 600000)) return;
+            let seen = [];
+            try { seen = JSON.parse(localStorage.getItem(ST27_SEEN_KEY) || '[]'); if (!Array.isArray(seen)) seen = []; } catch (_) { seen = []; }
+            if (seen.includes(msg.id) || st27Fresh.has(msg.id)) return;
+            try { localStorage.setItem(ST27_SEEN_KEY, JSON.stringify(seen.concat(msg.id).slice(-20))); } catch (_) { /* 無痕模式：照播，最多多播一次 */ }
+            st27Fresh.add(msg.id);
+            setTimeout(st27Toast, 450);
+        }
+        // 畫卡時：剛收到印記的卡播一次蓋章動畫
+        function st27IsNew(msg) {
+            if (!msg || !st27Fresh.has(msg.id)) return false;
+            st27Fresh.delete(msg.id);
+            return true;
+        }
+        function st27Toast() {
+            if (document.querySelector('.st27-toast')) return;
+            const t = document.createElement('div'); t.className = 'st27-toast'; t.setAttribute('role', 'status'); t.innerHTML = ST27.toastHtml();
+            document.body.appendChild(t); setTimeout(() => t.remove(), 3100);
+        }
+
         function generateCardHTML(msg, maxLikes) {
             const likeCount = likeCountOf(msg); const hasLiked = !!msg.likedByMe;
             const isTopLiked = (likeCount === maxLikes && maxLikes > 0);
@@ -1544,7 +1571,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
 
             return `${fx}${badge}${receiverHtml}${attachedImgHtml}<p class="card-text">${escapeHtml(msg.text)}</p>`
                 + `<div class="card-foot"><span class="author"${pcUidAttr(msg)}>${avatarHtml}<span>${escapeHtml(authorName)}</span>${sig}</span>${heartHtml}</div>`
-                + `<div class="card-date">${dateStr}</div>${actionsHtml}<button type="button" class="card-close-btn" aria-label="關閉放大的卡片">✕</button>`;
+                + `<div class="card-date">${dateStr}</div>${ST27.cardNoteHtml(msg)}${actionsHtml}${ST27.cardStampHtml(msg, st27IsNew(msg))}<button type="button" class="card-close-btn" aria-label="關閉放大的卡片">✕</button>`;   // 6.8 印記
         }
 
         // 卡片內容的指紋：資料或登入者沒變就不重畫，按讚只更新那一張卡
@@ -1553,7 +1580,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             const img = msg.image ? String(msg.image) : '';
             return [msg.text, msg.receiver, msg.author, msg.anonymous, cardAvatarOf(msg), pcUidAttr(msg), msg.theme, msg.authorLevel, msg.isAdminCard, msg.isMine,
                     msg.timestamp, img, lc, (msg.likers || []).join('\u0002'), msg.likedByMe,
-                    (lc === maxLikes && maxLikes > 0), currentUser ? currentUser.uid : '', ownHiddenLevelFor(msg), IS_HALLOWEEN, IS_MID_AUTUMN, msg.src || '', ytSig(msg), msg.fx || '', YTP ? YTP.sig(msg) : ''].join('\u0001');   // T101 src；6.6.5 年度稱號；6.6.6 專屬模板／光效（撤銷時重畫）
+                    (lc === maxLikes && maxLikes > 0), currentUser ? currentUser.uid : '', ownHiddenLevelFor(msg), IS_HALLOWEEN, IS_MID_AUTUMN, msg.src || '', ytSig(msg), msg.fx || '', YTP ? YTP.sig(msg) : '', ST27.hasStamp(msg) ? 1 : 0].join('\u0001');   // T101 src；6.6.5 年度稱號；6.6.6 專屬模板／光效（撤銷時重畫）
         }
 
         // 套用卡片外觀與內容（保留拖曳、放大、漂浮等狀態）
@@ -1841,9 +1868,10 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 authorLevel: Number(d.author_level) || 0, likeCount: Number(d.like_count) || 0, likers: Array.isArray(d.likers) ? d.likers.slice() : [],
                 likedByMe: !!d.liked_by_me, isMine: !!d.is_mine, toMe: !!d.to_me, isAdminCard: !!d.is_admin_card, edited: !!d.edited,
                 src: d.src === 'pc' || d.src === 'pc0' ? d.src : '',   // T101 星光卡記號
+                fy: Number(d.fy) || 0,   // 6.8「2027 第一張」
             };
         }
-        function upsertMessage(d) { if (d && d.id) messageById.set(d.id, adaptMessage(d)); }
+        function upsertMessage(d) { if (d && d.id) { const m = adaptMessage(d); messageById.set(d.id, m); st27Check(m); } }   // 6.8 印記提示
         function resortMessages() { rawMessages = Array.from(messageById.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); }
         function refreshNow() { resortMessages(); refreshWall(); refreshListView(); scheduleLeaderboard(); updateLitCount(); }
         // ---- 已經亮起 N 道光（卓倫 2026-11-01）：目前未刪除的全部留言數（含匿名、假面；已刪除的不在 messageById 裡）----
@@ -2109,6 +2137,36 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             if (typeof SKY_EXT === 'object' && SKY_EXT) Object.assign(SKY_EXT, { menuExtra: SHOP.menuExtra, viewerDecor: SHOP.viewerDecor });   // T102：頭像選單「別人的光效」、資料卡的說明書背景與頭像光環（profile-ui.js 讀 ext）
             SHOP.start();
             if (USE_EMULATOR) window.__shop = SHOP;
+            // 6.8 小螢的新年禮物：伺服器時間拿到後（第一次 bootstrap）才排程；期間外不載入任何新程式（gift27*.js）
+            function startNy27() {
+                const c = NY27L.cfgOf(WALL_K), t0 = nowMs();
+                if (!c || !SESSION.meId) return;
+                // 在場紀錄：時間窗前 10 分鐘才載入（背景分頁的計時器會被延後：每次最多睡 1 分鐘再重算）
+                (function arm() {
+                    const w = NY27L.presenceLoadIn(nowMs(), c);
+                    if (w < 0) return;
+                    if (w > 0) { setTimeout(arm, Math.min(w, 60000)); return; }
+                    import('./gift27-presence.js').then(m => { const p = m.startPresence({ db: SESSION.db, meId: SESSION.meId, nowMs: () => nowMs(), cfg: c }); if (USE_EMULATOR) window.__ny27p = p; })
+                        .catch(e => console.error('[ny27] 在場模組沒有載入', e));
+                })();
+                // 禮盒：1/1～1/10 或網址 #gift 才載入；開著頁面跨過 1/1 00:00 的人，那一刻結束後直接跳
+                const hash = location.hash === '#gift';
+                const crossed = t0 < c.start;
+                if (NY27L.phaseOf(t0, c) === 'on' && slot.expect) slot.expect('ny27', 1.5);   // 先佔開頁名額，載入完再決定
+                (function armGift() {
+                    const ph = NY27L.phaseOf(nowMs(), c);
+                    if (ph === 'pre') { setTimeout(armGift, Math.max(1000, Math.min(c.start - nowMs(), 60000))); return; }
+                    if (ph !== 'on' && !hash) return;
+                    import('./gift27.js').then(m => {
+                        const G = m.createGift27({ db: SESSION.db, meId: SESSION.meId, nowMs: () => nowMs(), K: WALL_K, user: SESSION.user, emulator: USE_EMULATOR,
+                            shop: SHOP, slot, afterMoment: (fn) => nyAfterMoment(fn), tools: document.querySelector('.tools'), focusComposer: () => focusComposerNow(),
+                            toast: (t) => showToast(t, 5000), isStill: () => nyStill(), beforeOpen: () => { if (SN) SN.hideAll(); },   /* 6.8 疊 6.7.12：禮盒優先，打開前收起送出前小卡／小舖泡泡 */ crossedMidnight: crossed && NY27L.phaseOf(nowMs(), c) === 'on' });
+                        if (!G) { if (slot.pass) slot.pass('ny27'); return; }
+                        if (USE_EMULATOR) window.__ny27 = G;
+                        return G.start({ hash });   // 不自動跳的情況 gift27.js 自己 slot.pass
+                    }).catch(e => { if (slot.pass) slot.pass('ny27'); console.error('[ny27] 新年禮物沒有載入，主牆照常運作', e); });
+                })();
+            }
             // 6.6 撰寫區「給我一點靈感」：只有抽屜裡有寫卡靈感包的人看得到；只是寫字輔助，不寫資料、不記錄誰用了
             try {
                 const idea = createComposeIdea({ db: SESSION.db, meId: SESSION.meId, nowMs: () => nowMs(), input: msgInput, composer: document.getElementById('composer'), maxWords: () => wordLimit(),   // T107
@@ -2116,7 +2174,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 if (USE_EMULATOR) window.__idea = idea;
             } catch (e) { console.error('[idea] 靈感包入口沒有載入，撰寫區照常運作', e); }
             for (let attempt = 1; ; attempt++) {
-                try { await BACKEND.start(); applyBootstrap(await api('GET', 'api/bootstrap')); startStream(); mountFslGated(); return; }
+                try { await BACKEND.start(); applyBootstrap(await api('GET', 'api/bootstrap')); try { startNy27(); } catch (e) { console.error('[ny27]', e); } startStream(); mountFslGated(); return; }   // 6.8 startNy27＋6.7.11 車隊閘門
                 catch (e) {
                     if (e.status === 401) return;                      // showGate 已經顯示
                     if (e.status === 403) return showGate(403);
@@ -3770,14 +3828,14 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                     : `<div class="lr-av${mask ? ' is-mask' : ''}" ${avColor} aria-hidden="true"${pcAttr}>${escapeHtml(mask ? '?' : (m.initials || initialsOf(author)))}</div>`)
                 + `<div class="lr-main"><div class="lr-head">${m.receiver ? `<span class="lr-to">To: ${markFirst(m.receiver, q)}</span>　` : ''}來自 ${pcAttr ? `<button type="button" class="pc-link"${pcAttr} aria-label="看 ${escapeHtml(author)} 的使用說明書"><b>${markFirst(author, q)}</b></button>` : `<b>${markFirst(author, q)}</b>`}${isMineMsg(m) ? '<span class="lr-mine">我</span>' : ''}${SKY ? SKY.markHtml(m.src) : ''}${SHOP ? SHOP.listExtra(fxMsgOf(m)) : ''}${ytChip(m)}${tier}${crown}</div>`   /* T101 */
                 + `<p class="lr-text">${markFirst(m.text || '', q)}</p>${img ? `<img class="lr-thumb" src="${escapeHtml(img)}" alt="附圖" loading="lazy">` : ''}</div>`
-                + `<div class="lr-side"><time>${time}</time><button type="button" class="like card-likes${hasLiked ? ' on liked' : ''}" aria-label="${likeWord}，目前 ${likes}" aria-pressed="${hasLiked ? 'true' : 'false'}">${icon}${likes || likeWord}</button></div>`;
+                + `<div class="lr-side">${ST27.listStampHtml(m)}<time>${time}</time><button type="button" class="like card-likes${hasLiked ? ' on liked' : ''}" aria-label="${likeWord}，目前 ${likes}" aria-pressed="${hasLiked ? 'true' : 'false'}">${icon}${likes || likeWord}</button></div>`;
         }
         function listRowEl(m, q) {
             const li = document.createElement('li');
             li.className = `list-row ${LIST_BAR_CLASS[displayThemeOf(m)] || 'lt-classic'}`;
             li.dataset.id = m.id; li.tabIndex = 0; li.setAttribute('role', 'button');
             const likes = likeCountOf(m);
-            li.setAttribute('aria-label', `給 ${m.receiver || '大家'} 的感謝，來自 ${m.author || '匿名'}，${likes} ${IS_HALLOWEEN ? '顆糖' : '個讚'}`);
+            li.setAttribute('aria-label', `給 ${m.receiver || '大家'} 的感謝，來自 ${m.author || '匿名'}，${likes} ${IS_HALLOWEEN ? '顆糖' : '個讚'}${ST27.listAria(m)}`);
             li.innerHTML = listRowHtml(m, q);
             return li;
         }

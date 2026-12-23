@@ -17,6 +17,7 @@ export function normalizeMessage(id, v, { authorOf } = {}) {
     mooncake: !!(v.lg && v.lg.mc), mooncake_opened: !!(v.lg && v.lg.mo), edited: !!v.ed, likes,
     deleted: !!v.del, deleted_by: v.del ? v.del.by || '' : '', deleted_reason: v.del ? v.del.reason || '' : '',
     src: v.src === 'pc' || v.src === 'pc0' ? v.src : '', sto: typeof v.sto === 'string' ? v.sto : '',   // T101 星光卡標記
+    ...(Number.isInteger(v.fy) && v.fy >= 2027 ? { fy: v.fy } : {}),   // 6.8「2027 第一張」印記（只有 Functions 寫；沒有就不放這個欄位）
   };
 }
 
@@ -177,6 +178,7 @@ export class WallStore {
       to_me: m.receiver_ids.includes(this.meId) || (!!myName && R.splitReceivers(m.receiver).includes(myName)),
       is_admin_card: !anon && m.level >= K.ADMIN_LEVEL, edited: m.edited, fx: m.fx || '', src: m.src || '',
       legacy: { mooncake: m.mooncake, mooncake_opened: m.mooncake_opened },
+      ...(m.fy && m.mode === 'named' ? { fy: m.fy } : {}),   // 6.8 印記：匿名、假面卡就算資料上誤帶也不給畫面（保護匿名）
     };
   }
   meDto(now, justInfected = null) {

@@ -4,7 +4,7 @@
 // - 說明書背景（bg）：資料卡檢視的底。
 // - 到期：u != -1 && u < now 就當作沒戴（equip 不會自動清）。顯示要克制：不加動畫、不壓過卡片內容。
 import { T, fmt } from './shop-text.js';
-import { esc } from './shop-art.js';
+import { esc, BADGE_ART_OF } from './shop-art.js';
 
 export const SLOTS = Object.freeze({ bd: 'bd_', ha: 'halo_', bg: 'bg_', tt: 'ttl_' });
 export const SLOT_OF_TY = Object.freeze({ badge: 'bd', halo: 'ha', bg: 'bg', title: 'tt' });
@@ -58,7 +58,7 @@ export function nameExtraHtml(eq) {
   let h = '';
   const t = titleText(eq.tt);
   if (t) h += `<span class="eq-tt" title="${esc(t)}">${esc(t)}</span>`;
-  if (eq.bd) h += `<span class="eq-bd" role="img" aria-label="${esc(fmt(T.eq.badgeAria, { name: T.badgeNames[eq.bd.g] || '' }))}">${BADGE_SVG}</span>`;
+  if (eq.bd) { const tip = T.badgeTips && T.badgeTips[eq.bd.g]; h += `<span class="eq-bd" role="img" aria-label="${esc(fmt(T.eq.badgeAria, { name: T.badgeNames[eq.bd.g] || '' }))}"${tip ? ` title="${esc(tip)}"` : ''}>${BADGE_ART_OF[eq.bd.g] || BADGE_SVG}</span>`; }   // 6.8 每枚徽章自己的圖與滑過說明
   return h;
 }
 export const haloClass = (eq) => (eq.ha ? ` eq-ha eq-ha-${eq.ha.g.replace(/^halo_/, '')}` : '');

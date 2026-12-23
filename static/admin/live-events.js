@@ -34,6 +34,13 @@ export const LIVE_EVENTS = [
       onNone: (n) => ctx.onBadge('yp26', n, `手心的光還有 ${n} 位沒有卡`) })),   // T115：封箱後「進行中活動」分頁上顯示還有幾位沒有卡
   },
   {
+    // 6.8 小螢的新年禮物：12/31 23:59:30（在場紀錄開始）～1/31（初光到期）。只有數字，數字由 bankAdmin op 'ny27_stats' 回傳
+    id: 'ny27', name: '小螢的新年禮物',
+    visible: (now) => { const e = K.BANK && K.BANK.events && K.BANK.events.ny27; return !!e && now >= e.codes.together.from && now <= e.items.fx_dawn27.x; },
+    mount: (container, ctx) => import('./ny27-admin.js').then(m => m.mountNy27Admin({ container, call: ctx.call, now: ctx.now, K,
+      onStats: (text) => ctx.onStats('ny27', text) })),
+  },
+  {
     // T113（6.6.1）長期指標（不是限期活動）：說明書／頭像／換模板的使用率，數字由 bankAdmin op 'nudge_stats' 回傳；快照存 stats/ndw（只有管理員）
     id: 'nudge', name: '認識彼此',
     visible: () => true,

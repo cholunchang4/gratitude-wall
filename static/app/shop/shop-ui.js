@@ -637,9 +637,9 @@ export function createShopUI(o) {
     const wearSub = (r) => { if (!isWorn(r) || r.ty === 'badge') return ''; const t = r.ty === 'title' ? titleText(mine[SLOT_OF_TY[r.ty]]) : ''; return `<span class="wear">${esc(T.eq.wearing)}</span>${t ? `　${esc(fmt(T.eq.titleNow, { t }))}` : ''}　`; };
     const active = d.active.map(r => r.kind === 'rent'
       ? row(r, r.ty === 'badge' ? `<span class="left">${esc(r.today ? T.drawer.rentToday : fmt(isWorn(r) ? T.drawer.badge : T.drawer.rent, { d: r.days }))}</span>　${esc(T.drawer.badgeSub)}` : `${wearSub(r)}<span class="left">${esc(r.today ? T.drawer.rentToday : fmt(T.drawer.rent, { d: r.days }))}</span>　${esc(fmt(T.drawer.until, { date: L.fmtDate(r.until) }))}`, useBtn(r))
-      : row(r, `<span class="left">${esc(fmt(T.drawer.pack, { n: r.n }))}</span>　${esc(T.drawer.packSub)}`, useBtn(r))).join('');
+      : row(r, `<span class="left">${esc(fmt(T.drawer.pack, { n: r.n }))}</span>　${esc(r.xUntil ? fmt(T.drawer.packUntil, { date: L.fmtShort(r.xUntil) }) : T.drawer.packSub)}`, useBtn(r))).join('');   // 6.8 初光「1/31 前可用」
     const perm = d.perm.map(r => row(r, wearSub(r) + esc(r.adm ? (r.ty === 'fx' ? T.drawer.admFx : T.drawer.admSub) : r.ty === 'tpl' ? T.tags.perm : (Object.values(items()).find(x => x.g === r.g && x.note) || {}).note || T.tags.perm), useBtn(r))).join('');
-    const exp = d.expired.map(r => row(r, esc(fmt(T.drawer.expired, { date: L.fmtShort(r.until) })), r.again ? `<button class="sk-btn light" type="button" data-sh="again" data-sku="${esc(r.again.sku)}">${esc(fmt(T.drawer.again, { d: r.again.d, p: r.again.p }))}</button>` : '', 'is-expired')).join('');
+    const exp = d.expired.map(r => row(r, esc(fmt(r.kind === 'xgone' ? T.drawer.packGone : T.drawer.expired, { date: L.fmtShort(r.until) })), r.again ? `<button class="sk-btn light" type="button" data-sh="again" data-sku="${esc(r.again.sku)}">${esc(fmt(T.drawer.again, { d: r.again.d, p: r.again.p }))}</button>` : '', 'is-expired')).join('');
     const empty = !active && !perm && !exp;
     const rm = o.reducedMotion && o.reducedMotion();
     return (empty ? `<p class="dr-empty">${esc(T.drawer.empty)}</p>` : '')

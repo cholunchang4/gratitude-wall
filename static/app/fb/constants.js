@@ -363,6 +363,60 @@ export const K = Object.freeze({
           "min": 3,
           "per_day": 200
         }
+      },
+      "ny27": {
+        "start": 1798732800000,
+        "end": 1799596799999,
+        "cap": 0,
+        "day_cap": 0,
+        "codes": {
+          "gift": {
+            "a": 0,
+            "check": "none",
+            "give": "fx_dawn27",
+            "log": true
+          },
+          "together": {
+            "a": 0,
+            "check": "mark",
+            "path": "ny27p",
+            "from": 1798732770000,
+            "to": 1798732860000,
+            "give": "bd_together27",
+            "log": true,
+            "auto_after": "gift"
+          }
+        },
+        "first": {
+          "year": 2027,
+          "field": "fy",
+          "lock": "fyl",
+          "modes": [
+            "named"
+          ]
+        },
+        "items": {
+          "fx_dawn27": {
+            "n": "初光",
+            "g": "fx_dawn27",
+            "ty": "fx",
+            "k": "pack",
+            "c": 3,
+            "p": 1,
+            "on": false,
+            "fx": "dawn",
+            "x": 1801411199999,
+            "xg": 14
+          },
+          "bd_together27": {
+            "n": "2027 一起跨年",
+            "g": "bd_together27",
+            "ty": "badge",
+            "k": "perm",
+            "p": 1,
+            "on": false
+          }
+        }
       }
     },
     "fx": {
@@ -734,6 +788,8 @@ export const K = Object.freeze({
         "ev26.t1": "全公司點亮「初星」",
         "ev26.t2": "全公司點亮「繁星」",
         "ev26.t3": "全公司點亮「銀河傳說」",
+        "ny27.gift": "小螢的新年禮物",
+        "ny27.together": "2027 一起跨年",
         "admin": "補發的光點",
         "buy": "換了東西",
         "refund": "退回的光點",

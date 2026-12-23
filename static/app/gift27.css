@@ -1,0 +1,425 @@
+/* ==========================================================================
+   6.8 小螢的新年禮物（gift27.css）
+   由美術總監設計稿 design/新年禮物/{gift,stamp,dawn-fx}.css 合併。所有選擇器只對新 class 生效：
+   .gf-*（禮盒彈窗、版頭小禮盒、提示；只有 gift27.js 會建）、.st27*（2027 第一張印記；只有伺服器蓋了 fy 的卡有）、
+   .lx-dawn／.lx-ic.is-dawn（初光光效；只有用了 fx_dawn27 的卡有）。期間外沒有這些 class，畫面和 6.7.9 一樣。
+   減少動態：禮盒用 html.gf-rm（gift27.js 依系統設定／只看靜態／全站靜態加上）；印記用 body.lx-rm 等 fx.js 既有開關；
+   初光沿用 shop.css 的共用停動畫規則。
+   ========================================================================== */
+
+/* ==========================================================================
+   小螢的新年禮物：禮盒彈窗、版頭小禮盒、提示、徽章揭曉　美術總監 2026-12-22 設計稿
+   ・設計語言：沿用拾光小舖「黃昏店頭＋紙底」（.sh-head／.sh-paper）＋跨年版深夜藍、暖金、少量冰白。
+     上半「舞台」深夜藍天幕＋地平線晨光（禮盒、徽章在這裡），下半紙底讀字（GDD 9-6：讀為主、明亮）。
+   ・前綴 gf-。層級見 報告-美術.md 第 5 節。動畫只動 transform／opacity；收合開盒第一句那一下用 grid-template-rows（一次性）。
+   ========================================================================== */
+.gf-root {
+  --gf-sky-a: #0a0f2c; --gf-sky-b: #1c1d4e; --gf-sky-c: #45285a;
+  --gf-hz: rgba(255,158,104,.46); --gf-hz-2: rgba(255,222,170,.24);
+  --gf-paper: #fff8ee; --gf-paper-2: #fdf0dc; --gf-line: #ecd9bd;
+  --gf-ink: #3a2410;        /* 紙底 13.8:1 */
+  --gf-muted: #6b5440;      /* 紙底 6.7:1 */
+  --gf-gold: #ffd58a; --gf-gold-2: #f5a23a; --gf-on-gold: #2a1606;   /* 主按鈕字：漸層最暗處 #f5a23a 上 8.3:1 */
+  --gf-ghost-line: #e3c08e; --gf-ghost-ink: #6b3e00;                  /* 次按鈕字：紙底 8.5:1 */
+  --gf-ice: #f2f8ff;
+  --gf-focus: #9a5b00;
+  --gf-ease: cubic-bezier(.22,1,.36,1); --gf-back: cubic-bezier(.34,1.56,.64,1);
+  --gf-font: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+}
+
+/* ---------- 1. 遮罩與彈窗外框（z 95500：小舖 95000～95001 之上、跨年那一刻 99800 之下） ---------- */
+.gf-ov { position: fixed; inset: 0; z-index: 95500; display: grid; justify-items: center; align-items: start; padding: clamp(12px, 8vh, 80px) 16px 16px; overflow: auto; background: rgba(6,8,28,.56); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.gf-ov[hidden] { display: none; }
+.gf-ov.is-in { animation: gfFade .28s ease-out both; }
+.gf { position: relative; width: min(440px, 100%); overscroll-behavior: contain; border-radius: 24px; background: var(--gf-paper); color: var(--gf-ink);
+  font-family: var(--gf-font); box-shadow: 0 30px 80px rgba(4,6,24,.6), 0 0 0 1px rgba(255,213,138,.28); }
+.gf-ov.is-in .gf { animation: gfPop .42s var(--gf-ease) both; }
+.gf *, .gf *::before, .gf *::after { box-sizing: border-box; }
+.gf-x { position: absolute; top: 8px; right: 8px; z-index: 5; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #f6f2ff; cursor: pointer; display: grid; place-items: center; }
+.gf-x svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.gf-x:hover { background: rgba(255,255,255,.1); }
+
+/* ---------- 2. 舞台（深夜藍天幕＋地平線晨光；禮盒、徽章） ---------- */
+.gf-stage { position: relative; height: 184px; overflow: hidden; color: #fff8ec;
+  background: radial-gradient(90% 60% at 50% 118%, var(--gf-hz), transparent 70%), radial-gradient(50% 30% at 50% 104%, var(--gf-hz-2), transparent 70%),
+    linear-gradient(180deg, var(--gf-sky-a) 0%, var(--gf-sky-b) 62%, var(--gf-sky-c) 100%); }
+.gf-stage::before { content: ''; position: absolute; inset: 0; opacity: .55; pointer-events: none;
+  background-image: radial-gradient(1.2px 1.2px at 23px 31px, #fff6e2 50%, transparent 51%), radial-gradient(1px 1px at 141px 58px, #fff6e2 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 77px 112px, #fff6e2 50%, transparent 51%), radial-gradient(1px 1px at 199px 12px, #d9ecff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 250px 90px, #ffd696 50%, transparent 51%);
+  background-size: 290px 150px; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 85%); mask-image: linear-gradient(180deg, #000 30%, transparent 85%); }
+.gf-hzl { position: absolute; left: 10%; right: 10%; bottom: 30px; height: 2px; border-radius: 2px; opacity: .7;
+  background: linear-gradient(90deg, transparent, rgba(255,213,138,.8) 25%, #fff0cc 50%, rgba(255,213,138,.8) 75%, transparent); }
+.gf-boxwrap { position: absolute; left: 50%; bottom: 14px; width: 120px; height: 120px; margin-left: -60px; }
+.gf-boxwrap .bx { position: relative; z-index: 2; width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 92%; }
+.gf-boxwrap .bx-lid { transform-box: fill-box; transform-origin: 12% 100%; }
+.gf-light { position: absolute; z-index: 1; left: 50%; bottom: 52px; width: 128px; height: 116px; margin-left: -64px; opacity: 0; transform-origin: 50% 100%; pointer-events: none;
+  background: radial-gradient(50% 100% at 50% 100%, rgba(255,250,236,.95) 0, rgba(255,226,160,.7) 22%, rgba(255,200,110,.32) 48%, rgba(190,220,255,.12) 70%, transparent 82%); }
+.gf-mote { position: absolute; z-index: 3; left: 50%; bottom: 66px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0 24%, #ffd27a 46%, rgba(255,194,74,0) 72%); }
+.gf-mote.ice { background: radial-gradient(circle, #fff 0 24%, #cfe6ff 46%, rgba(190,220,255,0) 72%); }
+.gf-badge { position: absolute; left: 50%; bottom: 22px; width: 104px; height: 104px; margin-left: -52px; opacity: 0; z-index: 4; }
+.gf-badge svg { width: 100%; height: 100%; display: block; }
+.gf-badge::before { content: ''; position: absolute; inset: -46px; z-index: -1; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255,230,170,.55) 0, rgba(255,200,110,.22) 38%, rgba(190,220,255,.1) 56%, transparent 70%); }
+
+/* ---------- 3. 紙底內文 ---------- */
+.gf-body { padding: 22px 24px 24px; }
+.gf-pane[hidden] { display: none; }
+.gf h2 { margin: 0; font-size: 24px; line-height: 1.35; font-weight: 800; letter-spacing: 1px; text-align: center; }
+.gf .gf-sub { margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: var(--gf-muted); text-align: center; }
+.gf-acts { display: flex; gap: 12px; margin-top: 20px; }
+.gf-acts > button { flex: 1 1 0; min-height: 48px; padding: 0 16px; border-radius: 14px; font: 700 16px var(--gf-font); cursor: pointer; white-space: nowrap; }
+.gf-pri { border: 0; color: var(--gf-on-gold); background: linear-gradient(180deg, var(--gf-gold) 0%, var(--gf-gold-2) 100%); box-shadow: 0 8px 18px -8px rgba(190,110,10,.7), inset 0 1px 0 rgba(255,255,255,.6); }
+.gf-pri:hover { filter: brightness(1.04); }
+.gf-ghost { border: 1.5px solid var(--gf-ghost-line); background: #fff; color: var(--gf-ghost-ink); }
+.gf-ghost:hover { background: #fff3df; }
+.gf button:focus-visible { outline: 3px solid var(--gf-focus); outline-offset: 2px; }
+.gf-hd:focus-visible { outline: 3px solid #ffd58a; outline-offset: 2px; }
+.gf-x:focus-visible { outline-color: var(--gf-gold) !important; }
+
+/* 開盒後：開盒第一句（兩行，刻意在「。」後換行）＋兩行內容 */
+.gf-greet-w { display: grid; grid-template-rows: 1fr; }
+.gf-greet { overflow: hidden; min-height: 0; margin: 0; font-size: 19px; line-height: 1.5; font-weight: 800; letter-spacing: .5px; text-align: center; }
+.gf-greet span { display: block; }
+.gf-greet:focus { outline: none; }
+.gf-rows { list-style: none; margin: 16px 0 0; padding: 0; border-radius: 16px; background: #fff; border: 1.5px solid var(--gf-line); }
+.gf-rows li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; font-size: 16px; line-height: 1.45; font-weight: 700; }
+.gf-rows li + li { border-top: 1px solid #f3e6d2; }
+.gf-rows .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--gf-paper-2); }
+.gf-rows .ic svg { width: 24px; height: 24px; }
+.gf-rows .ic.dot::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 22%, #ffc861 46%, #f0a43a 70%); box-shadow: 0 0 10px 2px rgba(255,190,70,.45); }
+.gf-rows .tx { display: flex; flex-direction: column; min-width: 0; }
+.gf-rows .nw { white-space: nowrap; }
+.gf-rows .tx small { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--gf-muted); }
+.gf-rows .ic.st, .gf-list .ic.st { color: #b42318; }
+.gf-rows .ic.st svg { width: 26px; height: 26px; transform: rotate(-8deg); }
+.gf-list .ic.st svg { width: 24px; height: 24px; transform: rotate(-8deg); }
+.gf-pending { margin: 10px 2px 0; font-size: 14px; line-height: 1.6; color: var(--gf-muted); text-align: center; }
+.gf-pending::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #f0a43a; vertical-align: 1px; }
+
+/* 在場揭曉（沒在場的人：整塊 display:none，不留空位） */
+.gf-reveal { display: none; margin-top: 18px; text-align: center; }
+.gf.present .gf-reveal { display: block; }
+.gf-rv-w { display: grid; grid-template-rows: 1fr; }
+.gf-rv { min-height: 0; overflow: hidden; padding: 0 4px 4px; margin: 0 -4px; }
+.gf-more { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 1px; color: var(--gf-muted); }
+.gf-bname { margin: 4px 0 0; font-size: 22px; line-height: 1.4; font-weight: 800; letter-spacing: 1px; display: inline-flex; align-items: center; gap: 8px; }
+.gf-bname svg { width: 26px; height: 26px; flex: none; }
+.gf-bdesc { margin: 6px 0 0; font-size: 15px; line-height: 1.7; }
+.gf-bdesc span { display: block; }
+.gf-wear { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--gf-paper-2); font-size: 14px; line-height: 1.6; color: var(--gf-muted); display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.gf-wear button { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1.5px solid var(--gf-ghost-line); background: #fff; color: var(--gf-ghost-ink); font: 700 15px var(--gf-font); cursor: pointer; }
+
+/* 去寫：1 秒初光迷你卡＋問句＋兩顆鈕 */
+.gf-ask-w { display: grid; grid-template-rows: 1fr; }
+.gf-ask { min-height: 0; overflow: hidden; margin: 0 -6px; padding: 0 6px 6px; }
+.gf-ask-in { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--gf-line); }
+.gf-askq { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.gf-askq p { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 800; }
+.gf-mini { position: relative; flex: none; width: 84px; height: 58px; padding: 9px 10px; border-radius: 10px; background: #fff; border: 1px solid rgba(0,0,0,.06); isolation: isolate; --s: .5; --k: .5; }
+.gf-mini .to { position: relative; z-index: 2; font-size: 9px; font-weight: 700; color: #c9184a; white-space: nowrap; }
+.gf-mini .ln { position: relative; z-index: 2; height: 4px; margin-top: 6px; border-radius: 2px; background: #e9e2e2; }
+.gf-mini .ln.s { width: 60%; }
+.gf-mini .lx-ic { display: none !important; }
+.gf-mini.lx-enter .lx-layer i, .gf-mini.lx-enter .lx-layer i::before, .gf-mini.lx-enter .lx-layer i::after { animation-duration: .9s !important; }
+
+/* 已拆再看、過期 */
+.gf-list { list-style: none; margin: 14px 0 0; padding: 0; border-radius: 16px; background: #fff; border: 1.5px solid var(--gf-line); }
+.gf-list li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; font-size: 16px; font-weight: 700; }
+.gf-list li + li { border-top: 1px solid #f3e6d2; }
+.gf-list .ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
+.gf-list .ic svg { width: 26px; height: 26px; }
+.gf-list .ic.dot::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 22%, #ffc861 46%, #f0a43a 70%); }
+.gf-exp { margin: 0; font-size: 17px; line-height: 1.75; font-weight: 700; text-align: center; }
+.gf-exp span { display: block; }
+.gf.is-quiet .gf-stage { height: 128px; }
+.gf.is-quiet .gf-boxwrap { width: 84px; height: 84px; margin-left: -42px; bottom: 12px; }
+
+/* ---------- 4. 開盒時間軸（.go 加上去的那一刻＝0 秒；總長：沒在場 1.9 秒、在場 6.8 秒） ----------
+   0～0.15 盒子往下蓄力 → 0.15～0.75 盒蓋掀開（回彈） → 0.25～0.85 盒口晨光由下往上亮（漸亮 0.6 秒，不是閃）
+   0.45～1.2 三顆光點升起 → 0.55～1.2 開盒第一句、兩行內容依序浮上 → 1.5 問句出現
+   在場：4.0 「還有一份……」→ 4.9 禮盒沉下、開盒第一句收起 → 4.9～6.0 徽章從地平線升起 → 5.4～6.0 名稱與說明 → 6.4 問句 */
+.gf.go .p1 { display: none; }
+.gf.go .p2 { display: block !important; }
+.gf.go .bx { animation: gfSquash .75s var(--gf-ease) both; }
+.gf.go .bx-lid { animation: gfLid .6s var(--gf-back) .15s both; }
+.gf.go .gf-light { animation: gfLight .6s ease-out .25s both; }
+.gf.go .gf-mote { animation: gfMote .75s var(--gf-ease) .45s both; }
+.gf.go .gf-mote.m2 { --tx: 8px; --ty: -98px; animation-delay: .52s; }
+.gf.go .gf-mote.m3 { --tx: 38px; --ty: -70px; animation-delay: .6s; }
+.gf.go .gf-greet span:nth-child(1) { animation: gfUp .45s var(--gf-ease) .55s both; }
+.gf.go .gf-greet span:nth-child(2) { animation: gfUp .45s var(--gf-ease) .65s both; }
+.gf.go .gf-rows li:nth-child(1) { animation: gfUp .4s var(--gf-ease) .78s both; }
+.gf.go .gf-rows li:nth-child(2) { animation: gfUp .4s var(--gf-ease) .86s both; }
+.gf.go .gf-rows { animation: gfFade .3s ease-out .72s both; }
+.gf.go .gf-pending { animation: gfFade .4s ease-out 1s both; }
+.gf.go .gf-ask-w { animation: gfExpand .4s var(--gf-ease) 1.5s both; }
+.gf.go .gf-ask-in { animation: gfUp .4s var(--gf-ease) 1.6s both; }
+.gf.go.present .gf-ask-w { animation-delay: 6.4s; }
+.gf.go.present .gf-ask-in { animation-delay: 6.5s; }
+.gf.go.present .gf-more { animation: gfUp .35s var(--gf-ease) 4s both; }
+.gf.go.present .gf-greet-w { animation: gfCollapse .45s var(--gf-ease) 4.9s both; }
+.gf.go.present .gf-rv-w { animation: gfExpand .45s var(--gf-ease) 4.9s both; }
+.gf.go.present .gf-boxwrap { animation: gfSink .45s ease-in 4.9s both; }
+.gf.go.present .gf-hzl { animation: gfHz 1.1s ease-out 4.9s both; }
+.gf.go.present .gf-badge { animation: gfBadge .75s var(--gf-back) 5s both; }
+.gf.go.present .gf-badge::before { animation: gfHalo 1.1s ease-out 4.95s both; }
+.gf.go.present .gf-bname { animation: gfUp .4s var(--gf-ease) 5.4s both; }
+.gf.go.present .gf-bdesc span:nth-child(1) { animation: gfUp .4s var(--gf-ease) 5.55s both; }
+.gf.go.present .gf-bdesc span:nth-child(2) { animation: gfUp .4s var(--gf-ease) 5.7s both; }
+.gf.go.present .gf-wear { animation: gfUp .4s var(--gf-ease) 5.9s both; }
+
+/* 終態（跳過、重新整理後再看、減少動態）：直接是動畫最後一格 */
+.gf.done .bx-lid { transform: translate(-2px, -24px) rotate(-18deg); }
+.gf.done .gf-light { opacity: .85; }
+.gf.done.present .gf-greet-w { grid-template-rows: 0fr; }
+.gf.done.present .gf-boxwrap { opacity: 0; }
+.gf.done.present .gf-badge { opacity: 1; }
+.gf.done.present .gf-badge::before { opacity: .4; }
+.gf.done.present .gf-hzl { opacity: 1; }
+
+@keyframes gfFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gfPop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes gfUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes gfSquash { 0% { transform: none; } 20% { transform: scale(1.04, .94); } 45% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+@keyframes gfLid { from { transform: none; } to { transform: translate(-2px, -24px) rotate(-18deg); } }
+@keyframes gfLight { from { opacity: 0; transform: scaleY(.25); } to { opacity: .85; transform: none; } }
+@keyframes gfMote { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx, -30px), var(--ty, -76px)) scale(1); } }
+@keyframes gfExpand { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+@keyframes gfCollapse { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes gfSink { to { opacity: 0; transform: translateY(14px) scale(.92); } }
+@keyframes gfHz { 0% { opacity: .7; transform: scaleX(1); } 40% { opacity: 1; transform: scaleX(1.12); } 100% { opacity: 1; transform: scaleX(1); } }
+@keyframes gfBadge { from { opacity: 0; transform: translateY(18px) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes gfHalo { 0% { opacity: 0; transform: scale(.6); } 45% { opacity: .75; } 100% { opacity: .4; transform: scale(1.15); } }
+
+/* ---------- 5. 版頭小禮盒（40px 圓鈕＋2px 透明外擴＝點擊區 44px） ---------- */
+.gf-hd { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 2px solid transparent; background: rgba(255,250,240,.12) padding-box; box-shadow: inset 0 0 0 1px rgba(255,230,190,.42); color: #fff8ec; }   /* 看得到的圓 40px，按鈕本身 44px */
+.gf-hd svg { width: 26px; height: 26px; }
+.gf-hd:hover { background: rgba(255,250,240,.2) padding-box; }
+.gf-hd .dot { position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: #c9184a; box-shadow: 0 0 0 2px #151a44; }
+.gf-hd.is-open .dot { display: none; }
+.gf-hd.is-new svg { animation: gfHdIn 1.2s var(--gf-back) both; }   /* 禮盒第一次出現在版頭時跳一下，之後不動 */
+@keyframes gfHdIn { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+.gf-hd[data-tip]::before { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -8px; padding: 5px 10px; border-radius: 8px; background: #fffaf2; color: var(--gf-ink, #3a2410);
+  font: 700 13px var(--gf-font, sans-serif); white-space: nowrap; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.gf-hd[data-tip]:hover::before, .gf-hd[data-tip]:focus-visible::before { opacity: 1; }
+
+/* 「先放著」之後的提示：從小禮盒正下方冒出，箭頭指著它；4.5 秒後淡出（滑過或聚焦時停住） */
+.gf-tip { position: fixed; z-index: 95400; max-width: min(380px, calc(100vw - 24px)); text-wrap: balance; padding: 12px 14px; border-radius: 14px; background: #fffaf2; color: #3a2410;
+  font: 700 15px/1.6 var(--gf-font, sans-serif); box-shadow: 0 14px 34px -10px rgba(0,0,0,.55); border: 1px solid #ecd9bd; }
+.gf-tip::before { content: ''; position: absolute; top: -8px; right: var(--ar, 18px); border: 8px solid transparent; border-top: 0; border-bottom-color: #fffaf2; }
+.gf-tip.is-in { animation: gfUp .3s var(--gf-ease, ease) both; }
+.gf-tip.is-out { animation: gfFade .3s ease-in reverse both; }
+
+/* ---------- 6. 手機（≤480） ---------- */
+@media (max-width: 480px) {
+  .gf-ov { padding: 12px; }
+  .gf { border-radius: 20px; }
+  .gf-stage { height: 156px; }
+  .gf-boxwrap { width: 104px; height: 104px; margin-left: -52px; bottom: 10px; }
+  .gf-light { bottom: 45px; width: 112px; margin-left: -56px; }
+  .gf-badge { width: 92px; height: 92px; margin-left: -46px; bottom: 18px; }
+  .gf-body { padding: 18px 18px 20px; }
+  .gf h2 { font-size: 22px; }
+  .gf-greet { font-size: 18px; }
+  .gf-rows li { font-size: 15px; padding: 8px 12px; gap: 10px; }
+  .gf-askq { gap: 12px; }
+  .gf-askq p { font-size: 17px; }
+  .gf-mini { width: 72px; height: 50px; padding: 7px 8px; }
+  .gf-wear { padding: 8px 10px; }
+}
+
+/* ---------- 7. 減少動態：全部改成 0.2 秒淡入，沒有位移、沒有盒蓋動作；在場揭曉保留半拍（同樣只淡入） ---------- */
+html.gf-rm .gf.go .bx, html.gf-rm .gf.go .bx-lid, html.gf-rm .gf.go .gf-mote, html.gf-rm .gf.go.present .gf-boxwrap, html.gf-rm .gf.go.present .gf-hzl, html.gf-rm .gf-hd.is-new svg { animation: none !important; }
+html.gf-rm .gf.go .bx-lid { transform: translate(-2px, -24px) rotate(-18deg); }
+html.gf-rm .gf.go .gf-light { animation: gfFade .2s ease-out both; }
+html.gf-rm .gf.go .gf-greet span, html.gf-rm .gf.go .gf-rows li, html.gf-rm .gf.go .gf-ask-in, html.gf-rm .gf.go.present .gf-more, html.gf-rm .gf.go.present .gf-bname, html.gf-rm .gf.go.present .gf-bdesc span, html.gf-rm .gf.go.present .gf-wear { animation-name: gfFade !important; animation-duration: .2s !important; }
+html.gf-rm .gf.go .gf-greet span, html.gf-rm .gf.go .gf-rows li { animation-delay: 0s !important; }
+html.gf-rm .gf.go:not(.present) .gf-ask-in { animation-delay: .3s !important; }
+html.gf-rm .gf.go .gf-ask-w { animation: gfExpandRm .01s linear .3s both !important; }
+html.gf-rm .gf.go.present .gf-ask-w { animation-delay: 6.4s !important; }
+html.gf-rm .gf.go.present .gf-boxwrap { opacity: 0; transition: opacity .2s 4.9s; }
+html.gf-rm .gf.go.present .gf-greet-w { animation: gfCollapseRm .01s linear 4.9s both !important; }
+html.gf-rm .gf.go.present .gf-rv-w { animation: gfExpandRm .01s linear 4.9s both !important; }
+html.gf-rm .gf.go.present .gf-badge { animation: gfFade .2s ease-out 4.9s both !important; }
+html.gf-rm .gf.go.present .gf-badge::before { animation: gfHaloRm .2s ease-out 4.9s both !important; }
+html.gf-rm .gf-ov.is-in, html.gf-rm .gf-ov.is-in .gf, html.gf-rm .gf-tip.is-in { animation: gfFade .2s ease-out both !important; }
+@keyframes gfExpandRm { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+@keyframes gfCollapseRm { to { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes gfHaloRm { from { opacity: 0; } to { opacity: .4; } }
+
+/* 6.8 正式站：跨年版頭（fest-newyear）以外的日子版頭是淺色，小禮盒改成深夜藍底才看得清楚 */
+body:not(.fest-newyear) .gf-hd { background: #1d2557 padding-box; box-shadow: inset 0 0 0 1px rgba(255,213,138,.55); }
+body:not(.fest-newyear) .gf-hd:hover { background: #283170 padding-box; }
+body:not(.fest-newyear) .gf-hd .dot { box-shadow: 0 0 0 2px #fff; }
+html.gf-rm .gf-hd.is-new svg { animation: none !important; }
+
+
+/* ==========================================================================
+   留言光效「初光」fx_dawn27　美術總監 2026-12-22 設計稿
+   ・可單獨拿掉：整塊只靠 .lx-dawn 一個 class；初光被取消時刪掉本檔＋shop-art.js 的 LAYERS.dawn／fxIcon('dawn') 即可，
+     其他光效不受影響（禮物改送流光，文字照 文案.md 3.9）。
+   ・身分（靜態一眼就和「流光」分開）：
+       流光＝單色金箔邊＋左上角一顆光頭＋四周平均的金色光暈。
+       初光＝雙色框（底邊暖金 → 頂邊冰藍）＋底邊一條地平線亮線＋底部正中露出半顆太陽＋光暈「下暖上冷」。
+   ・動態：
+       lx-enter（一次，1.4 秒）：光從底邊沿左右兩側往上爬到頂邊（框的顏色由下往上填滿），地平線同時展開。
+       lx-live（頭 7 天，8 秒一輪）：一道晨光從底邊沿兩側往上走一次（2.8 秒），之後安靜 5.2 秒；底部日光很輕地呼吸；4 顆微塵慢慢上升。
+   ・沿用 .lx 共用規則（shop.css：--k、.lx-layer 圓角裁切、.lx-ic 角落小圖示、.lx-off）。圖層數 LAYERS.dawn = 7：
+       <i>1 雙色框（mask 挖成內緣一圈）  <i>2 底部日光＋地平線＋半顆太陽  <i>3～6 微塵  <i>7 晨光上升（只在動態時出現）
+   ・動畫只動 transform／opacity。所有尺寸乘 var(--k) 並設最小值，小舖縮圖（--s≈.56）也看得出來。
+   ========================================================================== */
+.lx.lx-dawn {
+  --dw-ice: #f2f8ff;      /* 冰白（光頭、微塵） */
+  --dw-sky: #86b8e6;      /* 頂邊冰藍：白卡上也看得到的最淺值 */
+  --dw-pale: #e3eefb;     /* 中段過渡 */
+  --dw-cream: #ffe6b0;
+  --dw-gold: #ffc861;     /* 暖金 */
+  --dw-amber: #ef9632;    /* 底邊最深 */
+  --dw-glow-a: .42;       /* 底部日光強度（深色卡改 .24，見下方） */
+  --dw-wash: .2;          /* 動態時卡片內暖光峰值（深色卡改 .1） */
+  box-shadow: var(--sh-2),
+    0 calc(9px * var(--k)) calc(22px * var(--k)) calc(1px * var(--k)) rgba(255,170,64,.50),
+    0 calc(-7px * var(--k)) calc(18px * var(--k)) 0 rgba(150,196,248,.42) !important;
+}
+/* 深色卡：日光減弱，作者名、讚數的對比維持 4.5:1 以上（實測值見 報告-美術.md） */
+.lx-dawn:is(.t-midnight, .t-wine, .t-terracotta, .sn-card, .t-admin, [class*="t-r-"]) { --dw-glow-a: .24; --dw-wash: .1; }
+
+/* <i>1 雙色框：::before 是兩倍高的漸層，靜態停在 -50%（只露出下半段＝冰藍→暖金）。進場從 0 推到 -50%，亮邊由下往上爬 */
+.lx-dawn .lx-layer i:nth-child(1) { position: absolute; inset: 0; border-radius: inherit; padding: max(2px, calc(3.5px * var(--k)));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lx-dawn .lx-layer i:nth-child(1)::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 200%; transform: translateY(-50%);
+  background: linear-gradient(180deg, transparent 0 43%, rgba(255,252,240,.95) 48.5%, var(--dw-sky) 50%, var(--dw-pale) 64%, var(--dw-cream) 76%, var(--dw-gold) 88%, var(--dw-amber) 100%); }
+/* 晨光一道（只在 live 出現）：從卡片下方往上走過兩側邊框 */
+.lx-dawn .lx-layer i:nth-child(1)::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 42%; opacity: 0; transform: translateY(250%);
+  background: linear-gradient(180deg, transparent, #ffd56b 38%, #fff6d8 50%, #ffd56b 62%, transparent); }
+
+/* <i>2 底部日光：寬的半橢圓暖光＋地平線亮線（::after）＋底部正中半顆太陽（::before） */
+.lx-dawn .lx-layer i:nth-child(2) { position: absolute; left: -12%; right: -12%; bottom: 0; height: 40%; transform-origin: 50% 100%; opacity: .9;
+  background: radial-gradient(58% 100% at 50% 100%, rgba(255,190,88,var(--dw-glow-a)), rgba(255,214,150,calc(var(--dw-glow-a) * .42)) 46%, rgba(200,224,255,calc(var(--dw-glow-a) * .22)) 72%, transparent 86%); }
+.lx-dawn .lx-layer i:nth-child(2)::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 0; height: max(2px, calc(3px * var(--k))); border-radius: 2px; transform-origin: 50% 50%;
+  background: linear-gradient(90deg, transparent, var(--dw-gold) 18%, #fff4d6 50%, var(--dw-gold) 82%, transparent); }
+.lx-dawn .lx-layer i:nth-child(2)::before { content: ''; position: absolute; left: 50%; bottom: 0; width: max(16px, calc(30px * var(--k))); height: max(8px, calc(15px * var(--k))); margin-left: calc(max(16px, calc(30px * var(--k))) / -2);
+  border-radius: 999px 999px 0 0; opacity: .8;
+  background: radial-gradient(100% 200% at 50% 100%, #fff6dc 0 26%, rgba(255,200,98,.9) 46%, rgba(255,184,72,.35) 72%, transparent 100%); }
+
+/* <i>7 晨光上升（只在進場與循環出現）：卡片內一片很淡的暖光從底邊往上推，峰值 .2，不壓字 */
+.lx-dawn .lx-layer i:nth-child(7) { position: absolute; left: 0; right: 0; bottom: 0; height: 70%; opacity: 0; transform-origin: 50% 100%; transform: scaleY(.2);
+  background: linear-gradient(0deg, rgba(255,206,120,var(--dw-wash)) 0%, rgba(255,232,190,calc(var(--dw-wash) * .6)) 40%, rgba(220,236,255,calc(var(--dw-wash) * .25)) 70%, transparent 100%); }
+
+/* <i>3～6 微塵：靠近底邊的冰白／淡金小光點（避開正中間的字） */
+.lx-dawn .lx-layer i:nth-child(n+3):not(:nth-child(7)) { --z: max(4px, calc(7px * var(--k))); position: absolute; left: var(--x); top: var(--y); width: var(--z); height: var(--z); margin: calc(var(--z) / -2) 0 0 calc(var(--z) / -2);
+  border-radius: 50%; opacity: var(--o); background: radial-gradient(circle, #fff 0 22%, var(--c) 48%, transparent 72%); }
+.lx-dawn .lx-layer i:nth-child(3) { --x: 7%;  --y: 84%; --o: .85; --c: rgba(255,214,140,.85); --dl: 0s; }
+.lx-dawn .lx-layer i:nth-child(4) { --x: 93%; --y: 78%; --o: .8;  --c: rgba(200,226,255,.9);  --dl: -2.1s; }
+.lx-dawn .lx-layer i:nth-child(5) { --x: 4%;  --y: 58%; --o: .6;  --c: rgba(200,226,255,.9);  --dl: -4.4s; }
+.lx-dawn .lx-layer i:nth-child(6) { --x: 96%; --y: 50%; --o: .55; --c: rgba(255,214,140,.85); --dl: -6s; }
+
+/* ---------- 進場（一次，1.4 秒） ---------- */
+.lx-dawn.lx-enter .lx-layer i:nth-child(1)::before { animation: dwRise 1.25s cubic-bezier(.3,.6,.25,1) both; }
+.lx-dawn.lx-enter .lx-layer i:nth-child(2) { animation: dwSun .9s cubic-bezier(.22,1,.36,1) both; }
+.lx-dawn.lx-enter .lx-layer i:nth-child(2)::after { animation: dwLine .6s cubic-bezier(.22,1,.36,1) both; }
+.lx-dawn.lx-enter .lx-layer i:nth-child(7) { animation: dwWash 1.4s ease-out both; }
+.lx-dawn.lx-enter .lx-layer i:nth-child(n+3):not(:nth-child(7)) { animation: dwMoteIn .9s cubic-bezier(.22,1,.36,1) .5s both; }
+.lx-dawn.lx-enter .lx-layer i:nth-child(4) { animation-delay: .6s; } .lx-dawn.lx-enter .lx-layer i:nth-child(5) { animation-delay: .7s; } .lx-dawn.lx-enter .lx-layer i:nth-child(6) { animation-delay: .8s; }
+@keyframes dwWash { 0% { opacity: 0; transform: scaleY(.2); } 45% { opacity: 1; } 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes dwWashLoop { 0% { opacity: 0; transform: scaleY(.2); } 15% { opacity: 1; } 35% { opacity: 0; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes dwRise { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes dwSun { from { opacity: 0; transform: scaleY(.35); } to { opacity: .9; transform: none; } }
+@keyframes dwLine { from { opacity: 0; transform: scaleX(.15); } to { opacity: 1; transform: none; } }
+@keyframes dwMoteIn { from { opacity: 0; transform: translateY(calc(18px * var(--k))); } to { opacity: var(--o); transform: none; } }
+
+/* ---------- 頭 7 天的循環（8 秒一輪，低強度） ---------- */
+.lx-dawn.lx-live .lx-layer i:nth-child(1)::after { animation: dwSweep 8s cubic-bezier(.45,.05,.4,.95) infinite; }
+.lx-dawn.lx-live .lx-layer i:nth-child(2) { animation: dwBreathe 8s ease-in-out infinite; }
+.lx-dawn.lx-live .lx-layer i:nth-child(7) { animation: dwWashLoop 8s cubic-bezier(.45,.05,.4,.95) infinite; }
+.lx-dawn.lx-live .lx-layer i:nth-child(n+3):not(:nth-child(7)) { animation: dwFloat 8s ease-in-out var(--dl) infinite; }
+@keyframes dwSweep { 0% { opacity: 0; transform: translateY(250%); } 6% { opacity: .95; } 30% { opacity: .9; } 35% { opacity: 0; transform: translateY(-120%); } 100% { opacity: 0; transform: translateY(-120%); } }
+@keyframes dwBreathe { 0%, 100% { opacity: .78; } 22% { opacity: 1; } 55% { opacity: .85; } }
+@keyframes dwFloat { 0% { opacity: 0; transform: translateY(calc(10px * var(--k))); } 25% { opacity: var(--o); } 75% { opacity: var(--o); } 100% { opacity: 0; transform: translateY(calc(-22px * var(--k))); } }
+
+/* 減少動態、只看靜態、後台全站改靜態：shop.css 第 4 節的共用規則已經停掉所有 .lx-layer 動畫（停在靜態樣子），這裡不另外寫 */
+
+/* 角落小圖示：地平線上半顆太陽（冰白→暖金底） */
+.lx-ic.is-dawn { background: linear-gradient(180deg, #eef6ff 0%, #fff4dc 100%); box-shadow: 0 0 0 1px rgba(214,140,40,.45); }
+
+
+/* 「2027 第一張」卡角印記｜美術總監 2026-12-22（r2）
+   一張卡最多一個，跟其他徽章不互斥。整檔可拿掉，不影響其他樣式。
+   DOM（放在 .card 最後、card-close-btn 之前）：
+     <span class="st27" role="img" aria-label="2027 第一張：寫卡的人 2027 年寫的第一張具名感謝">
+       <span class="st27-f">{STAMP_FULL}</span><span class="st27-m">{STAMP_MINI}</span>
+     </span>
+   放大卡另加：<div class="st27-note">這是寫卡的人 2027 年寫的第一張具名感謝</div>（緊接在 .card-date 後）
+   清單模式：<span class="st27-l" role="img" aria-label="…">{STAMP_MINI}</span>（放在 .lr-side 的 time 前） */
+
+.st27 {
+  --st-ink: #b42318;                         /* 朱紅：白底 6.6:1、檸檬底 5.9:1（非文字圖形要求 3:1） */
+  --st-disc: rgba(255, 252, 246, .92);       /* 印記底下一片圓紙：伸出卡外的那 1/3 不管落在什麼牆色都讀得出來 */
+  --st: min(calc(44px * var(--s, 1)), 80px);  /* 卡寬 250×s 的 17.6%；上限 80px（GDD：≤卡寬 18%） */
+  position: absolute !important; z-index: 2 !important;   /* 光效層（z1）之上；徽章（z3）、關閉鈕（z20）之下 */
+  right: calc(var(--st) * -0.5 - 4px * var(--s, 1)); bottom: calc(var(--st) * -0.5 - 4px * var(--s, 1));   /* 圓心在卡片右下角往外 4px：約 40% 在卡內、60% 伸出，跟按讚鈕留 3px 以上空隙 */
+  width: var(--st); aspect-ratio: 1; border-radius: 50%;
+  color: var(--st-ink); background: var(--st-disc);
+  box-shadow: 0 1px 3px rgba(40, 16, 24, .22);
+  transform: rotate(-8deg); pointer-events: none;
+  display: block; line-height: 0;
+}
+.st27 svg { width: 100%; height: 100%; display: block; opacity: .9; }
+.st27-m { display: none; }
+.st27 .st27-f, .st27 .st27-m { width: 100%; height: 100%; }
+/* 滑過說明：只有外圈那一圈接得到滑鼠（SVG stroke 命中），中間不擋按讚和卡片本身的點擊 */
+.st27 .st27-hit { pointer-events: stroke; cursor: help; }
+
+/* 深色卡：暖金反白，底紙改成深色 */
+.lx-dawn.st27-dark .st27, .st27-dark .st27,
+:is(.t-midnight, .t-wine, .t-terracotta, .sn-card, .t-admin, .t-admin-neon, [class*="t-r-"]) > .st27 {
+  --st-ink: #ffd58a; --st-disc: rgba(26, 24, 56, .9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 213, 138, .18);
+}
+
+/* 手機雙欄（卡寬約 170px）：換迷你版「27」，24px，伸出 7px／9px，剛好在欄距（10px）和卡片下緣間距（12px）裡 */
+@media (max-width: 768px) {
+  .st27 { --st: 24px; right: -7px; bottom: -9px; }
+  .st27-f { display: none; } .st27-m { display: block; }
+  .card.focused .st27, .st27.is-full { --st: calc(44px * var(--s, 1)); right: calc(var(--st) * -0.5 - 4px * var(--s, 1)); bottom: calc(var(--st) * -0.5 - 4px * var(--s, 1)); }
+  .card.focused .st27 .st27-f, .st27.is-full .st27-f { display: block; } .card.focused .st27 .st27-m, .st27.is-full .st27-m { display: none; }
+}
+
+/* 6.8 第 2 輪：放大卡的印記整顆收進卡片右下角內側（原本伸出卡外，放大卡貼近畫面邊緣時會被切掉）；
+   日期和說明小字右邊讓出印記的位置，文字不會跑到印記底下。放大卡整張用 transform 放大，這裡用卡片原尺寸的 px。 */
+.card.focused .st27 { --st: 44px; right: 10px; bottom: 8px; }
+.card.focused:has(.st27) .card-date, .card.focused .st27-note { margin-right: 58px; }
+
+/* 放大卡：日期旁多一行小字說明（跟 .card-date 同色同大小，只在放大時出現） */
+.st27-note { display: none; font-size: 11px; color: var(--c-muted, #6b6670); margin-top: 2px; pointer-events: none; }
+.message-card.focused .st27-note { display: block; }
+.message-card.focused:is(.t-midnight, .t-wine, .t-terracotta, .sn-card, .t-admin, [class*="t-r-"]) .st27-note { color: inherit; opacity: .78; }
+
+/* 清單模式：時間左邊一個 18px 迷你章 */
+.st27-l { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; color: #b42318; transform: rotate(-8deg); }
+.st27-l svg { width: 100%; height: 100%; display: block; }
+body.hw .st27-l { color: #ffd58a; }
+
+/* 蓋章（只在本人寫完那一刻播一次；其他人看到的就是靜態） */
+.st27.is-new { animation: st27Press .55s cubic-bezier(.2, .9, .3, 1.25) both; }
+.st27.is-new::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--st-ink); opacity: 0; animation: st27Ring .7s .32s ease-out both; }
+@keyframes st27Press {
+  0%   { opacity: 0; transform: scale(1.55) rotate(-17deg); }
+  55%  { opacity: 1; transform: scale(.93) rotate(-7deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+}
+@keyframes st27Ring { 0% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .st27.is-new, .st27.is-new::after { animation: none; } }
+body:is(.lx-rm, .lx-static, .lx-off-anim) .st27.is-new, body:is(.lx-rm, .lx-static, .lx-off-anim) .st27.is-new::after { animation: none; }
+
+/* 本人提示（3 秒）：「蓋上了：你的 2027 第一張。」 */
+.st27-toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 99000;
+  display: inline-flex; align-items: center; gap: 10px; max-width: min(380px, calc(100vw - 24px)); padding: 10px 18px 10px 12px; border-radius: 999px;
+  background: #2a1606; color: #fff4dc; font-size: 15px; font-weight: 700; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+  animation: st27Toast 3s ease both; }
+.st27-toast .st27-l { width: 26px; height: 26px; margin: 0; color: #ffd58a; vertical-align: 0; }
+@keyframes st27Toast { 0% { opacity: 0; transform: translate(-50%, 8px); } 8%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .st27-toast { animation: st27ToastRm 3s linear both; } }
+@keyframes st27ToastRm { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }

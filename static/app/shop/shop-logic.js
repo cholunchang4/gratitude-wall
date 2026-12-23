@@ -2,7 +2,7 @@
 // 規格：design/拾光小舖/設計規格.md、game-design/商城貨幣提案.md v2 第 3.4～3.5、docs/T102-前端需求給後端.md。
 // 時間一律台灣時間（UTC+8，沒有日光節約）：台灣日數 floor((ms + 8h) / 1 天)，和額度格子同一個公式。
 import { T, fmt } from './shop-text.js';
-import { SHOP_THEMES, FX_STYLES } from './shop-catalog.js';
+import { SHOP_THEMES, FX_STYLES, EVENT_GIFTS } from './shop-catalog.js';
 import { PERK_FXS, PERK_THEMES } from '../fb/perks-logic.js';   // 6.7.10：管理員自動擁有不含得獎人專屬
 
 export const DAY = 86400000;
@@ -61,9 +61,14 @@ export function soldOut(it, sold) { return !!(it && it.stock && (Number(sold) ||
 // ---------------------------------------------------------------- 擁有
 /** inv/{uid}/{g} → { perm, until（租期還沒到）, expiredAt（租期過了）, count } */
 export function invState(e, now) {
-  const n = e && Number.isFinite(e.n) ? e.n : 0;
+  let n = e && Number.isFinite(e.n) ? e.n : 0;
   const u = e && Number.isFinite(e.u) ? e.u : 0;
-  return { perm: n === -1, count: n > 0 ? n : 0, until: u > now ? u : 0, expiredAt: u && u <= now ? u : 0, any: n === -1 || n > 0 || u > now };
+  // 6.8 固定到期的次數包（初光 x＝1/31）：過了就沒有次數；xUntil＝還能用到哪天、xGone＝過期時間（只在還有剩的時候算「過期」）
+  const x = e && Number.isFinite(e.x) ? e.x : 0;
+  const xGone = x && x < now && n > 0 ? x : 0;
+  if (xGone) n = 0;
+  return { perm: n === -1, count: n > 0 ? n : 0, until: u > now ? u : 0, expiredAt: u && u <= now ? u : 0, any: n === -1 || n > 0 || u > now,
+    xUntil: x && x >= now && n > 0 ? x : 0, xGone };
 }
 // ---------------------------------------------------------------- 6.7.10 管理員擁有小舖全部商品（卓倫 12-23 長期規則）
 // 「虛擬擁有」：不寫 inv。管理員的前台把 shop/items 裡每一個擁有的東西 g 都當成永久擁有（n = -1），
@@ -75,6 +80,7 @@ export function invState(e, now) {
 export function adminOwns(it) {
   if (!it || !validId(it.g)) return false;
   if (PERK_FXS.has(it.g) || PERK_FXS.has(it.sku)) return false;
+  if (EVENT_GIFTS.has(it.g) || EVENT_GIFTS.has(it.sku)) return false;   // 6.8 初光、2027 一起跨年是活動禮物（徽章代表跨年在場），管理員不自動擁有
   if (it.ty === 'tpl' && it.th && PERK_THEMES.has(it.th)) return false;
   return true;
 }
@@ -213,8 +219,9 @@ export function drawerView(items, inv = {}, now, { lookup } = {}) {
     const row = { g, name: base.n, ty: base.ty, fx: base.fx, th: base.th, again: rent7 && onSale(rent7, now) ? rent7 : null, adm: isAdminOwned(e) };
     if (st.perm) out.perm.push({ ...row, kind: 'perm' });
     else if (st.until) { const dl = daysLeft(st.until, now); out.active.push({ ...row, kind: 'rent', until: st.until, days: dl.days, today: dl.today, n: st.count }); }
-    else if (st.count) out.active.push({ ...row, kind: 'pack', n: st.count });
+    else if (st.count) out.active.push({ ...row, kind: 'pack', n: st.count, ...(st.xUntil ? { xUntil: st.xUntil } : {}) });
     else if (st.expiredAt) out.expired.push({ ...row, kind: 'expired', until: st.expiredAt });
+    else if (st.xGone) out.expired.push({ ...row, kind: 'xgone', until: st.xGone });   // 6.8 初光 1/31 過期
   }
   out.active.sort((a, b) => (a.until || 9e15) - (b.until || 9e15));
   out.expired.sort((a, b) => b.until - a.until);
@@ -399,8 +406,8 @@ export function fxChoices(ctx) {
     if (!st.count) continue;
     opts.push({ g, style, name: names[g] || T.fxNames[style] || g, n: st.count, free: false });
   }
-  opts.sort((a, b) => (a.free === b.free ? 0 : a.free ? 1 : -1));
-  opts.unshift(...admOpts);
+  opts.sort((a, b) => (a.free === b.free ? (a.g === 'fx_dawn27' ? -1 : b.g === 'fx_dawn27' ? 1 : 0) : a.free ? 1 : -1));   // 6.8 抽屜有初光時排第一（不自動勾選）
+  opts.unshift(...admOpts);   // 6.7.10 管理員虛擬擁有的光效排最前面
   // 6.6.6 得獎人專屬光效（ctx.perks＝fb/perks-logic.js fxOptions）：排最前面；不受每天 1／7 天 4 限制、不扣次數；匿名不能用、管理員模板不能加
   const perkOpts = (ctx.perks || []).filter(p => p && p.g && !s.off[p.g]).map(p => ({ g: p.g, style: p.style || fxStyleOf(p.g), name: p.name || T.fxNames[p.style] || p.g, n: 0, free: false, perk: true }));
   opts.unshift(...perkOpts);

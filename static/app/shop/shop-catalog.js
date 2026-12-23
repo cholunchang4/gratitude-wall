@@ -15,6 +15,9 @@ const S_WIN = '下午三點的陽光斜斜照進來，落在你的說明書上�
 const S_FROSTBG = '冷冷的早晨，窗上結了一層霜花。';
 
 export const DEFAULT_ITEMS = Object.freeze({
+  // ---- 6.8 小螢的新年禮物（不上架、不能買；抽屜和帳本查名字用。伺服器的定義在 bank-constants.json events.ny27.items）
+  fx_dawn27:     { n: '初光', g: 'fx_dawn27', ty: 'fx', fx: 'dawn', k: 'pack', c: 3, p: 1, on: false, note: '小螢的新年禮物', story: '2027 的第一份光：從卡片底邊升起的晨光。' },
+  bd_together27: { n: '2027 一起跨年', g: 'bd_together27', ty: 'badge', k: 'perm', p: 1, on: false, note: '跨年那一刻在場', story: '跨年那一刻，這面牆在你那裡開著。和大家一起，跨進了 2027。' },
   // ---- 試試看
   fx_firefly:   { n: '留言光效・螢火', g: 'fx_firefly', ty: 'fx', fx: 'firefly', k: 'pack', c: 1, p: 15, sh: 'try', ord: 10, on: true, story: S_FIREFLY },
   fx_stream:    { n: '留言光效・流光', g: 'fx_stream', ty: 'fx', fx: 'stream', k: 'pack', c: 1, p: 20, sh: 'try', ord: 20, on: true, story: '一道光沿著卡片的邊走一圈，像有人輕輕描過那句謝謝。' },
@@ -55,4 +58,6 @@ export const SHOP_THEME_META = Object.freeze({
 });
 // 光效樣式代號 → 商品 g（季節免費款不賣，不在 shop/items）
 // 6.6.6：得獎人專屬光效（不賣、不在 shop/items；能不能用看 fb/perks-logic.js）也在這裡登記樣式，fx.js 才畫得出來
-export const FX_STYLES = Object.freeze({ fx_firefly: 'firefly', fx_stream: 'stream', fx_snow: 'snow', fx_frost: 'frost', ...PERK_STYLES });
+/** 6.8 活動禮物（不在小舖賣、只能由活動或管理員補發拿到）：管理員虛擬擁有（6.7.10）不包含它們 */
+export const EVENT_GIFTS = Object.freeze(new Set(['fx_dawn27', 'bd_together27']));
+export const FX_STYLES = Object.freeze({ fx_firefly: 'firefly', fx_stream: 'stream', fx_snow: 'snow', fx_frost: 'frost', fx_dawn27: 'dawn', ...PERK_STYLES });   // 6.8 fx_dawn27＝初光

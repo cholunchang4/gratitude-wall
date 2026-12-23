@@ -8,6 +8,7 @@ import * as L from '../app/shop/shop-logic.js';
 import { DEFAULT_ITEMS } from '../app/shop/shop-catalog.js';
 import { T as ST } from '../app/shop/shop-text.js';
 import { ensureDefs, smallThumb, fxIcon, esc } from '../app/shop/shop-art.js';
+import { K as K0 } from '../app/fb/constants.js';   // 6.8 活動內建商品（初光、在場徽章）可以補發
 
 export const AT = Object.freeze({
   tabs: { shop: '拾光小舖', bank: '光點帳本', fx: '光效' },
@@ -39,6 +40,8 @@ export const AT = Object.freeze({
   refund: '退回光點', refunded: '已退回', refundBody: '退回 {p} 光點給 {n}，並收回「{i}」。次數已經用掉一部分的不能退（銀行會擋下）。',
   revokeNote: '撤銷要填原因（只有後台看得到）；給同事看的備註另外填（60 字內）。撤銷是新增一筆負的，原紀錄不會刪。',
   econH: '本月經濟', econP: '每月 1 號看一次就好。', econ: { issued: '發出', spent: '花掉', circ: '流通', fxRatio: '光效卡比例' }, econGoal: '目標 20～40%', econNA: '銀行還沒提供本月統計（bankAdmin stats）。',
+  giveItem: '補發商品', giveSku: '商品', giveNote: '給同事看的備註（選填，60 字內）',   // 6.8
+  giveNoPresence: '{n} 沒有跨年那一刻的在場紀錄。「2027 一起跨年」只發給有在場紀錄、但 1/10 前沒開過頁的人。確定還是要發嗎？', giveForce: '還是要發', giveDone: '已補發「{i}」給 {n}', giveOwned: '{n} 已經有「{i}」（永久）。',
   grantAmt: '光點（正數＝發放、負數＝扣除，±1～1000）', grantNote: '給同事看的備註（選填，60 字內）', fixMid: '卡片 id',
   fxH: '光效管理', fxLead: '牆面太花、或某一款出問題時，在這裡調。', maxH: '牆面同時在動的上限', maxP: '超過的光效卡只顯示靜態光框。',
   fxF: { mobile: '手機（≤ 768）', desk: '桌機（769～2099）', big: '大螢幕（≥ 2100）', loop: '循環天數' }, loopHint: '之後只剩光框', fxSave: '儲存上限',
@@ -268,7 +271,7 @@ export function createShopAdmin(o) {
     const econ = S.stats ? `<div class="sa-kpi" style="margin:0"><div><small>${esc(AT.econ.issued)}</small><b>${fmtN(S.stats.issued)}</b></div><div><small>${esc(AT.econ.spent)}</small><b>${fmtN(S.stats.spent)}</b></div><div><small>${esc(AT.econ.circ)}</small><b>${fmtN(S.stats.circ)}</b></div><div><small>${esc(AT.econ.fxRatio)}</small><b>${Number.isFinite(S.stats.fxRatio) ? Math.round(S.stats.fxRatio * 100) + '%' : '—'}</b><small>${esc(AT.econGoal)}</small></div></div>` : `<p class="hint">${esc(S.statsErr || AT.econNA)}</p>`;
     return `<h2>${esc(AT.bankH)}</h2><p class="hint">${esc(AT.bankLead)}</p>`
       + `<div class="card"><div class="sa-row"><input class="sa-fld" list="saPeople" data-sa="who" placeholder="${esc(AT.who)}" aria-label="${esc(AT.who)}" value="${esc(S.who ? S.who.name : '')}" style="width:260px"><datalist id="saPeople">${ppl.map(p => `<option value="${esc(p.name)}"></option>`).join('')}</datalist>`
-      + `<button class="btn" type="button" data-sa="look">${esc(AT.look)}</button><span style="margin-left:auto"></span><button class="btn" type="button" data-sa="fix">${esc(AT.fix)}</button><button class="btn btn-primary" type="button" data-sa="grant"${S.who ? '' : ' disabled'}>${esc(AT.grant)}</button></div>`
+      + `<button class="btn" type="button" data-sa="look">${esc(AT.look)}</button><span style="margin-left:auto"></span><button class="btn" type="button" data-sa="fix">${esc(AT.fix)}</button><button class="btn" type="button" data-sa="giveitem"${S.who ? '' : ' disabled'}>${esc(AT.giveItem)}</button><button class="btn btn-primary" type="button" data-sa="grant"${S.who ? '' : ' disabled'}>${esc(AT.grant)}</button></div>`
       + (S.who && S.why && S.why.uid === S.who.uid ? `<div class="sa-row sa-why" style="margin-top:10px"><span class="hint">${esc(fmt(AT.lookNow, { c: AT.lookCats[S.why.reasonCat], r: S.why.reason }))}${S.why.batch ? `（${esc(S.why.batch)}）` : ''}</span><button class="btn btn-sm" type="button" data-sa="lookwhy">${esc(AT.lookChange)}</button><small class="hint">${esc(AT.lookKeep)}</small></div>` : '')
       + `</div>`
       + (w ? `<div class="sa-kpi"><div><small>${esc(AT.bk.b)}</small><b>${fmtN(w.b)}</b></div><div><small>${esc(AT.bk.e)}</small><b>${fmtN(w.e)}</b></div><div><small>${esc(AT.bk.s)}</small><b>${fmtN(w.s)}</b></div><div><small>${esc(AT.bk.inv)}</small><b style="font-size:15px;line-height:1.7">${esc(invTxt || '—')}</b></div></div>` : '')
@@ -327,6 +330,45 @@ export function createShopAdmin(o) {
         try { await o.call('bankAdmin', { op: 'grant', uids: [S.who.uid], amount: a, reason, ...(note ? { note } : {}), rid: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}` }); }
         catch (e) { throw new Error(errText(e)); }
       } });
+    look({ reuse: true });
+  }
+  // 6.8 補發商品（bankAdmin op:'give'；0 光點、原因必填、留稽核）。在場徽章沒有在場紀錄：先警告，確認後才帶 force
+  function giveOptions() {
+    const out = new Map();
+    for (const it of Object.values(S.items || {})) out.set(it.sku, it.n || it.sku);
+    for (const ev of Object.values((K0.BANK && K0.BANK.events) || {})) for (const [sku, it] of Object.entries(ev.items || {})) if (!out.has(sku)) out.set(sku, `${it.n}（活動）`);
+    return [...out.entries()];
+  }
+  async function giveItem() {
+    if (!S.who) return;
+    const who = S.who, opts = giveOptions();
+    const body = document.createElement('div');
+    body.innerHTML = `<p>對象：<b>${esc(who.name)}</b></p><label class="sa-f"><span>${esc(AT.giveSku)}</span><select class="sa-fld" id="saSku">${opts.map(([sku, n]) => `<option value="${esc(sku)}">${esc(n)}（${esc(sku)}）</option>`).join('')}</select></label><label class="sa-f"><span>${esc(AT.giveNote)}</span><input class="sa-fld" id="saNote" maxlength="60"></label>`;
+    const rid = `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    let pending = null;
+    const res = await o.modal({ title: AT.giveItem, body, confirmText: '確定', danger: false, input: { label: AT.reason, hint: AT.reasonHint, maxlength: 200, multiline: false },
+      run: async (reason) => {
+        const sku = body.querySelector('#saSku').value, note = body.querySelector('#saNote').value.trim();
+        let r;
+        try { r = await o.call('bankAdmin', { op: 'give', uids: [who.uid], id: sku, rid, reason, ...(note ? { note } : {}) }); } catch (e) { throw new Error(errText(e)); }
+        const x = (r && r.results && r.results[0]) || {};
+        if (x.code === 'NO_PRESENCE') { pending = { sku, note, reason }; return; }
+        if (x.code === 'OWNED') throw new Error(fmt(AT.giveOwned, { n: who.name, i: sku }));
+        if (!x.ok) throw new Error(errText({ code: x.code }));
+        o.toast(fmt(AT.giveDone, { i: sku, n: who.name }));
+      } });
+    if (res && res.ok && pending) {
+      const p2 = document.createElement('p'); p2.textContent = fmt(AT.giveNoPresence, { n: who.name });
+      const { sku, note, reason } = pending;
+      await o.modal({ title: AT.giveItem, body: p2, confirmText: AT.giveForce, danger: true,
+        run: async () => {
+          let r;
+          try { r = await o.call('bankAdmin', { op: 'give', uids: [who.uid], id: sku, rid, reason, force: true, ...(note ? { note } : {}) }); } catch (e) { throw new Error(errText(e)); }
+          const x = (r && r.results && r.results[0]) || {};
+          if (!x.ok) throw new Error(errText({ code: x.code }));
+          o.toast(fmt(AT.giveDone, { i: sku, n: who.name }));
+        } });
+    }
     look({ reuse: true });
   }
   async function revoke(key) {
@@ -398,6 +440,7 @@ export function createShopAdmin(o) {
     else if (k === 'look') look();
     else if (k === 'lookwhy') look({ ask: true });
     else if (k === 'grant') grant();
+    else if (k === 'giveitem') giveItem();
     else if (k === 'fix') fix();
     else if (k === 'revoke') revoke(b.dataset.key);
     else if (k === 'refund') refund(b.dataset.key);
