@@ -66,7 +66,7 @@
     <div class="switch-bar"><div class="view-switch" role="group" aria-label="顯示方式"><button type="button" class="vs-wall" aria-pressed="true" aria-label="牆面"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="16" width="8" height="4" rx="1.5"/></svg>牆面</button><button type="button" class="vs-list" aria-pressed="false" aria-label="清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>清單</button></div></div>
 
     <!-- 6.7.6 跨年煙火預告（美術總監 design/跨年煙火預告/；文字＝創意總監文案 B）：桌機左下票根（牆面避開）、手機牆面最上方橫幅、769～1327 只有倒數小字後的入口。
-         只在倒數期（body.fest-newyear.ny-countdown）由 newyear-tease.js 打開；12/31 23:59:50 退場。標題、內文由程式依時段填入 -->
+         只在倒數期（body.fest-newyear.ny-countdown）由 newyear-tease.js 打開；12/31 23:59:30 退場（6.8.1）。標題、內文由程式依時段填入 -->
     <aside class="nyp" id="nyPreview" aria-labelledby="nypTitle" data-stage="days" hidden>
         <div class="nyp-stub" aria-hidden="true">
             <span class="nyp-date">12/31</span><span class="nyp-time">23:59:50<span class="nyp-time-t"> 倒數</span></span>
@@ -76,7 +76,7 @@
             <p class="nyp-sr">跨年預告：12 月 31 日晚上 11 點 59 分 50 秒，感謝牆開始倒數 10 秒，翻成 2027 年並放煙火。開著這一頁就看得到。</p>
             <h2 class="nyp-title" id="nypTitle"></h2>
             <p class="nyp-body" id="nypBody"></p>
-            <div class="nyp-acts"><button type="button" class="nyp-more" id="nypWrite"><span>先寫一張</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="nyp-ghost" id="nypIcs">加到行事曆</button></div>
+            <div class="nyp-acts"><button type="button" class="nyp-more" id="nypWrite"><span>先寫一張</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="nyp-ghost" id="nypIcs">加到行事曆</button><button type="button" class="nyp-ghost nyp-snd" id="nypSnd" aria-pressed="false" aria-label="跨年聲音" hidden><svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="nyp-snd-t">開聲音，一起倒數</span></button></div><!-- 6.8.1 聲音鈕（最後一小時） -->
         </div>
         <svg class="nyp-burst" viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" fill="none"><g stroke="#ffcf73" stroke-width="2.4"><path d="M24 6v9M24 33v9M6 24h9M33 24h9"/></g><g stroke="#ffe3a3" stroke-width="2"><path d="M11.3 11.3l5 5M31.7 31.7l5 5M11.3 36.7l5-5M31.7 16.3l5-5"/></g></g><circle cx="24" cy="24" r="3.6" fill="#fff2d6"/><circle cx="24" cy="6" r="1.6" fill="#ffe3a3"/><circle cx="42" cy="24" r="1.6" fill="#ffcf73"/><circle cx="9" cy="39" r="1.3" fill="#d9ecff"/></svg>
         <button type="button" class="nyp-x" id="nypX" aria-label="知道了，收起跨年預告"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -92,6 +92,7 @@
         </div>
         <div class="nyp-dlg-actions">
             <button type="button" class="nyp-btn nyp-btn-ghost" id="nypDlgIcs">加到行事曆</button>
+            <button type="button" class="nyp-btn nyp-btn-ghost nyp-snd" id="nypDlgSnd" aria-pressed="false" aria-label="跨年聲音" hidden><svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="nyp-snd-t">開聲音，一起倒數</span></button><!-- 6.8.1 -->
             <button type="button" class="nyp-btn nyp-btn-primary" id="nypDlgWrite">先寫一張</button>
         </div>
     </dialog>

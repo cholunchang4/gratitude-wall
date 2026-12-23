@@ -288,3 +288,92 @@ img:is(.ny-eve, .ny-eve-sky)[hidden] { display: none; }   /* 還沒畫好（或�
 body:is(.lx-static, .lx-rm, .lx-off-anim) .ny-eve-fx { display: none; }
 /* 頁尾署名在屋頂上要讀得清楚（小陳 12-22）：署名後面不放窗光（newyear-eve.js avoid），字再加一圈深夜藍光暈；只在這層存在時（body.ny-eve-on） */
 body.ny-eve-on .signature { color: rgba(236,238,255,.82); text-shadow: 0 0 2px #060a22, 0 0 4px #060a22, 0 0 8px rgba(6,10,34,.9); }
+
+/* ---------- 11. 6.8.1 跨年那一刻 v2〈一起升空〉（newyear-moment2.js；只在 12/31 23:59:30～00:00:16 存在） ----------
+   美術總監 design/跨年那一刻-v2/報告-美術.md＋prototype.html（ny2- 開頭照搬）。層級（由下到上）：
+   .ambient 1 → .ny2-dim／.ny2-hz 9 → #wall 10 → 兩張畫布 89990 → 回顧句 89995 → 版頭 90000／撰寫區 90001 → 聲音鈕 90010
+   23:59:50 起（body.ny2-m）：遮罩 99800 → 地平線光、兩張畫布 99801 →（00:00:13.05 起 #wall 99801，邀請卡浮上來）→ 舞台 99802 → 落光、聲音鈕 99803 */
+body.fest-newyear {
+  --ny2-gold: #ffcf73; --ny2-gold-hi: #ffe3a3; --ny2-cream: #fff2d6; --ny2-ice: #d9ecff; --ny2-ice-hi: #f4f9ff;
+  --ny2-ink: #fff6e2; --ny2-plate: rgba(9, 12, 38, .86); --ny2-glass: rgba(14, 18, 50, .82); --ny2-line: rgba(255, 230, 190, .38);
+}
+.ny2-dim { position: fixed; inset: 0; z-index: 9; pointer-events: none; background: rgba(3, 5, 22, .32); opacity: 0; }
+.ny2-hz { position: fixed; left: 0; right: 0; bottom: 0; height: 48vh; z-index: 9; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(70% 62% at 50% 104%, rgba(255, 196, 120, .34), rgba(255, 160, 96, .10) 55%, rgba(255, 150, 92, 0) 78%),
+    radial-gradient(120% 40% at 50% 102%, rgba(255, 170, 104, .20), rgba(255, 170, 104, 0) 70%); }
+.ny2-fx, .ny2-dots { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 89990; pointer-events: none; }
+body.ny2-m .ny2-hz, body.ny2-m .ny2-fx, body.ny2-m .ny2-dots { z-index: 99801; }
+body.ny2-reveal #wall { z-index: 99801; }
+/* 舞台裡的元件由時間軸逐格控制（不用 CSS transition），中途開頁、切回分頁都直接跳到那一格 */
+.ny2-drive, .ny2-drive * { transition: none !important; animation: none !important; }
+/* 00:00:00.4～1.6 卡片隨光點起飛淡去（每月換新照舊在 1.6 秒換成 1 月） */
+body.ny2-lift #wall .message-card { opacity: 0 !important; transition: opacity 1.2s ease-in-out !important; }
+
+/* 回顧句（23:59:40～49；不擋操作） */
+.ny2-recap { position: fixed; left: 50%; top: var(--ny2-recap-y, 27%); z-index: 89995; pointer-events: none; opacity: 0; visibility: hidden;
+  width: max-content; max-width: calc(100vw - 32px); transform: translate(-50%, -50%); text-align: center; }
+.ny2-recap-in { position: relative; padding: .62em 1.25em .7em; border-radius: 1.4em; background: var(--ny2-plate);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px rgba(255, 214, 150, .12), 0 0 46px 26px rgba(9, 12, 38, .5); }
+.ny2-recap p { margin: 0; font: 800 clamp(24px, 2.7vw, 52px)/1.38 var(--font); letter-spacing: .06em; color: var(--ny2-ink, #fff6e2); text-wrap: balance; }
+.ny2-recap .ny2-seg { display: inline-block; }
+.ny2-recap .ny2-n { display: inline-block; padding: 0 .1em; font-size: 1.12em; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  background: var(--ny-year); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255, 190, 90, .35)); }
+.ny2-recap .ny2-dot { display: block; width: 7px; height: 7px; margin: 0 auto .5em; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fffaf0, #ffcf73 60%, #e8a040); box-shadow: 0 0 0 3px rgba(255, 207, 115, .16), 0 0 10px rgba(255, 190, 90, .8); }
+
+/* 聲音鈕（23:59:30 起右上角；同一套樣式也用在預告票根、說明視窗：.nyp-snd） */
+.ny2-snd-box { position: fixed; top: calc(var(--ny2-snd-top, 18px) + env(safe-area-inset-top)); right: calc(20px + env(safe-area-inset-right)); z-index: 90010;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ny2-snd-box[hidden] { display: none; }
+body.ny2-m .ny2-snd-box { z-index: 99803; }
+.ny2-snd { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px; border-radius: 999px;
+  border: 1px solid var(--ny2-line); background: var(--ny2-glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: #fff1d6; font: 700 15px/1 var(--font); letter-spacing: .06em; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 26px -12px rgba(0, 0, 0, .7); }
+.ny2-snd:hover { background: rgba(28, 34, 80, .9); }
+.ny2-snd:focus-visible, .nyp-snd:focus-visible { outline: 3px solid #ffd58a; outline-offset: 3px; }
+.ny2-snd svg, .nyp-snd svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ny2-snd .ico-on, .nyp-snd .ico-on { display: none; }
+.ny2-snd[aria-pressed="true"] { border-color: #ffd58a; color: #ffe7b8; background: linear-gradient(180deg, rgba(255, 207, 115, .24), rgba(255, 207, 115, .10)), rgba(14, 18, 50, .9); }
+:is(.ny2-snd, .nyp-snd)[aria-pressed="true"] .ico-on { display: block; }
+:is(.ny2-snd, .nyp-snd)[aria-pressed="true"] .ico-off { display: none; }
+.ny2-snd .t-short { display: none; }
+.ny2-hint { margin: 0; padding: 5px 10px; border-radius: 8px; background: var(--ny2-glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: #c9cdee; font: 600 12px/1.4 var(--font); letter-spacing: .04em; white-space: nowrap; }
+.ny2-hint[hidden], .ny2-toast[hidden] { display: none; }
+.ny2-toast { margin: 0; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255, 213, 138, .45); background: rgba(14, 18, 50, .92);
+  color: #ffe7b8; font: 700 14px/1.4 var(--font); letter-spacing: .04em; white-space: nowrap; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .7); }
+@media (min-width: 769px) { .ny2-snd-box { --ny2-snd-top: 76px; } }      /* 桌機：版頭右邊是「牆／清單」與工具鈕，聲音鈕放在它們下方 */
+@media (min-width: 2400px) { .ny2-snd-box { --ny2-snd-top: 96px; } .ny2-snd { min-height: 52px; font-size: 18px; padding: 0 22px 0 18px; } .ny2-snd svg { width: 24px; height: 24px; } .ny2-hint { font-size: 14px; } .ny2-toast { font-size: 16px; } }
+@media (max-width: 768px) {
+  .ny2-snd-box { right: 12px; }
+  .ny2-snd { padding: 0 14px 0 12px; font-size: 14px; }
+  .ny2-hint { font-size: 11.5px; }
+}
+@media (max-width: 420px) { .ny2-snd .t-long { display: none; } .ny2-snd .t-short { display: inline; } }
+/* 預告票根、說明視窗裡的聲音鈕（12/31 23:00～23:59:29，取代最後一小時用不到的「加到行事曆」） */
+.nyp-snd { display: inline-flex; align-items: center; gap: 6px; }
+.nyp-snd[hidden] { display: none !important; }
+.nyp-snd[aria-pressed="true"] { color: #ffe7b8; }
+.nyp-btn.nyp-snd { justify-content: center; }
+
+/* 落光（00:00:11～13）與落地柔光 */
+.ny2-fall { position: fixed; left: 0; top: 0; width: 72px; height: 72px; margin: -36px 0 0 -36px; z-index: 99803; pointer-events: none; opacity: 0; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 7%, #f4f9ff 12%, rgba(217, 236, 255, .75) 22%, rgba(217, 236, 255, .22) 46%, rgba(217, 236, 255, 0) 70%); will-change: transform, opacity; }
+.ny2-bloom { position: fixed; left: 0; top: 0; z-index: 99803; pointer-events: none; opacity: 0; border-radius: 40px;
+  background: radial-gradient(closest-side, rgba(244, 249, 255, .55), rgba(255, 236, 200, .22) 55%, rgba(255, 220, 170, 0)); }
+/* 邀請卡浮上來（00:00:13.05）：透明 0→1（easeInOut 0.85 秒，白卡占畫面約兩成，整體亮度慢慢升）、scale .94→1、外圈暖光 13.2～15 散去 */
+body.fest-newyear .month-empty-card.ny2-me-in { animation: ny2MeO .85s ease-in-out both, ny2MeS .85s cubic-bezier(.22,1,.36,1) both, ny2MeG 1.8s .15s linear both; }
+body.fest-newyear :is(.me-slots, .me-slots-m).ny2-sl-in { animation: ny2MeO 1s .35s linear both; }
+@keyframes ny2MeO { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ny2MeS { from { transform: scale(.94); } to { transform: none; } }
+@keyframes ny2MeG {
+  from { box-shadow: 0 0 0 1px rgba(255,236,200,.25), 0 30px 60px -24px rgba(0,0,0,.8), 0 0 60px rgba(255,214,150,.5); }
+  to { box-shadow: 0 0 0 1px rgba(255,236,200,.25), 0 30px 60px -24px rgba(0,0,0,.8), 0 0 0 rgba(255,214,150,0); } }
+/* 減少動態／只看靜態：不建立畫布（程式），邀請卡直接出現 */
+@media (prefers-reduced-motion: reduce) { .ny2-fx, .ny2-dots, .ny2-fall, .ny2-bloom { display: none; } body.fest-newyear :is(.month-empty-card.ny2-me-in, .me-slots.ny2-sl-in, .me-slots-m.ny2-sl-in) { animation: none; } }
+body:is(.lx-static, .lx-rm, .lx-off-anim) :is(.ny2-fx, .ny2-dots, .ny2-fall, .ny2-bloom) { display: none; }
+body:is(.lx-static, .lx-rm, .lx-off-anim) :is(.month-empty-card.ny2-me-in, .me-slots.ny2-sl-in, .me-slots-m.ny2-sl-in) { animation: none; }
+/* 預告票根 23:59:30 退場（0.6 秒淡出；newyear-tease.js 加 is-leave） */
+body.fest-newyear .nyp.is-leave { opacity: 0; transition: opacity .6s linear; pointer-events: none; }

@@ -247,3 +247,32 @@ body.fest-newyear .nyp-body, body.fest-newyear .nyp-title, body.fest-newyear .ny
   body.fest-newyear.ny-countdown .nyp-reopen:hover { background: rgba(255, 213, 138, .12); }
   body.fest-newyear.ny-countdown .nyp-reopen svg.nyp-spark { width: 14px; height: 14px; }
 }
+
+/* --- 6.8.1 倒數小字旁的小聲音鈕（12/31 23:00～23:59:29）：票根看不到時才出現（769～1327 寬、票根收起來了）；樣式同「煙火預告」入口 --- */
+body .nyp-cnt-snd { display: none; }   /* 比 newyear.css 的 .nyp-snd（inline-flex）具體 */
+body.fest-newyear.ny-countdown.nyp-closed .nyp-cnt-snd:not([hidden]) {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -8px -6px -8px 6px; padding: 8px 6px;
+  border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 700 12px/1 var(--font); letter-spacing: 1px; color: var(--ny-gold, #ffd58a);
+}
+.nyp-cnt-snd svg { width: 14px; height: 14px; }
+@media (min-width: 769px) and (max-width: 1439px) {
+  body.fest-newyear.ny-countdown.nyp-on .nyp-cnt-snd:not([hidden]), body.fest-newyear.ny-countdown.nyp-closed .nyp-cnt-snd:not([hidden]) {
+    display: inline-flex; align-items: center; gap: 3px; min-height: 26px; margin: -7px 0 -7px 6px; padding: 5px 8px 5px 7px;
+    border: 1px solid rgba(255, 213, 138, .5); border-radius: 999px; background: none; cursor: pointer;
+    font: 700 12px/1 var(--font); letter-spacing: 1px; color: var(--ny-gold, #ffd58a);
+  }
+  body.fest-newyear.ny-countdown .nyp-cnt-snd:hover { background: rgba(255, 213, 138, .12); }
+  /* 12-24：版頭這一行原本（時間＋「煙火預告」）就剛好塞滿，再加「開聲音」會蓋到右邊的光點錢包 → 這段寬度兩顆都只留圖示（讀屏照樣念 aria-label） */
+  body.fest-newyear.ny-countdown .nyp-cnt-snd .nyp-snd-t { display: none; }
+  body.fest-newyear.ny-countdown .nyp-cnt-snd:not([hidden]) { padding-left: 7px; padding-right: 7px; }
+  body.fest-newyear.ny-countdown .nyp-reopen:has(+ .nyp-cnt-snd:not([hidden])) .nyp-reopen-t { display: none; }
+}
+@media (min-width: 1328px) and (max-width: 1439px) {   /* 1328 起有票根：沒收起時小鈕不出現 */
+  body.fest-newyear.ny-countdown.nyp-on:not(.nyp-closed) .nyp-cnt-snd:not([hidden]) { display: none; }   /* 比上面 769～1439 的顯示規則具體（12-24 修：原本多寫一個 body，永遠對不到 → 1366 票根和小鈕同時出現） */
+}
+@media (max-width: 768px) {   /* 手機：收起後只留喇叭圖示（點擊範圍靠 padding 撐到 44px） */
+  body.fest-newyear.ny-countdown.nyp-closed .nyp-cnt-snd:not([hidden]) { padding: 15px 8px; margin: -15px -8px -15px 2px; }
+  body.fest-newyear.ny-countdown .nyp-cnt-snd .nyp-snd-t { display: none; }
+  body.fest-newyear.ny-countdown .nyp-cnt-snd svg { width: 16px; height: 16px; }
+}

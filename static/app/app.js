@@ -41,7 +41,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         let themeManuallySelected = false; let isFilterMeOnly = false;
 
         // 版號：伺服器（後台設定）的版號比這個新，就會要求使用者重新整理。改前台檔案時只能往上加。
-        const CURRENT_APP_VERSION = "6.8";   // 6.8 小螢的新年禮物（1/1～1/10 登入收禮：初光光效＋「2027 一起跨年」徽章＋「2027 第一張」卡角印記；疊在 6.7.12 上）；6.7.12 送出前「冬夜小燈」提醒（沒選模板也沒開光效時，送出鍵上方小卡一鍵加上小燈）＋送出後小舖泡泡（沒買過的人，小螢指一下小舖入口）；6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
+        const CURRENT_APP_VERSION = "6.8.1";   // 6.8.1 跨年那一刻 v2〈一起升空〉（23:59:30 鋪陳＋回顧句、00:00 牆上的光一起升空、聲音預設靜音；newyear-moment2.js／newyear-sound.js；送出前提醒與那一刻同時 → 那一刻優先）；6.8 小螢的新年禮物（1/1～1/10 登入收禮：初光光效＋「2027 一起跨年」徽章＋「2027 第一張」卡角印記；疊在 6.7.12 上）；6.7.12 送出前「冬夜小燈」提醒（沒選模板也沒開光效時，送出鍵上方小卡一鍵加上小燈）＋送出後小舖泡泡（沒買過的人，小螢指一下小舖入口）；6.7.11 社交層「車隊」接到感謝牆、只開給試玩名單（fslgate；名單外和 6.7.10 一樣）；6.7.10 管理員自動擁有拾光小舖全部商品（光效不扣次數、不受每天 1／7 天 4；不含得獎人專屬）；6.7.9 跨年倒數背景〈等燈〉（12/21～12/31 畫面最下緣一排矮屋頂，越接近跨年窗光越多、地平線越亮、星越多；最後 3 小時遠處試放煙火）；6.7.8 冬至徽章重畫＋放大（一碗湯圓燈，名字旁 14→20px）；6.7.7 跨年倒數小字每秒跳（距離 2027 還有 N 天 HH:MM:SS）；6.7.6 跨年煙火預告（12/21～12/31 23:59:50 牆角票根＋說明視窗）；6.7.5 牆上同一張卡不重複（發牌途中資料變動時，候選卡被當成新留言再放一次）； 6.7.4 留言光效 v2（停著也看得出款式、小舖縮圖自己會動、預覽多「比比看」）；6.7.3 跨年大標改字（一光年→一整年的光、新的光年→新的光）；6.7.2 自己剛送出的卡一定上牆（ownwall）；6.7.1 跨年「光年」背景主題（12/21～1/8）；6.7 我的小燈盒（T114）；6.6.6 得獎人專屬模板＋光效；6.6.5 年度稱號；6.6.4 冬夜小燈 v3（再亮一點）；6.6.3 冬夜小燈 v2；T101；6.5.1 千光公告每天一次；6.5.2 千光模板 v2；6.5.3 星空拿掉防衛式字句；6.5.4 千光模板延到 12/31、星空門檻 25／50／85；6.5.6 字數英文以單字計（T107）；6.5.8 手心的光（T108）；6.5.9 牆面密度（T106；原定 6.5.5／6.5.7）；6.5.11 版頭「找同事」（6.6 提早單獨上線；6.5.10 保留不上線）；6.5.12 手心的光入口讓位進度條；6.6 拾光小舖（T102）＋寫卡靈感包；6.6.1 說明書／頭像／換模板 使用率提醒（T113）
 
         // ================= 4.8 共用小工具 =================
         // 把使用者輸入的文字轉成純文字再放進 HTML，防止有人在留言或名字裡塞程式碼
@@ -608,7 +608,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         //   這段時間開頁名額（popup-slot）、新同事歡迎視窗延到結束後，其他自己跳的彈窗（canPopup 類）也先等。「回到感謝牆」與 Esc 可提早結束。
         // 頁面開著跨過 12/21 00:00、1/1 00:00、1/9 00:00、每天 00:00（倒數小字）會自己切換：準時計時器（最長 1 小時醒一次）＋每次重畫牆面＋分頁回到前景都再檢查。
         // 只看靜態（lx-static）、系統減少動態（lx-rm／媒體查詢）、後台全站靜態（lx-off-anim）：不放煙火、不建畫布，跨年那一刻只有靜態字卡。
-        const NY = { fx: null, loading: false, failedAt: 0, applied: '', timer: 0, secTimer: 0, base: null, settings: null, holding: false, after: [], afterTimer: 0, focusBack: null, still: null };
+        const NY = { fx: null, loading: false, failedAt: 0, applied: '', timer: 0, secTimer: 0, base: null, settings: null, holding: false, lifting: false, after: [], afterTimer: 0, focusBack: null, still: null };   // 6.8.1 lifting
         const NYE = { eve: null, loading: false, failedAt: 0, still: null };   // 6.7.9 倒數背景〈等燈〉（nyEveSync）
         const nyReducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
         function nyStill() { const c = document.body.classList; return !!(nyReducedMQ && nyReducedMQ.matches) || c.contains('lx-static') || c.contains('lx-rm') || c.contains('lx-off-anim'); }
@@ -658,7 +658,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             let c = document.getElementById('nyCount');
             if (!c) { c = document.createElement('p'); c.className = 'ny-count'; c.id = 'nyCount'; c.innerHTML = '<span class="ny-count-t"><span class="ny-count-d"></span><span class="ny-count-s" aria-hidden="true"></span></span>'; title.before(c); }
             nyPaintCount(c, t);   // 6.7.6：只寫小字那一段，後面接預告入口按鈕（newyear-tease.js）；6.7.7 起小字含秒，之後每秒由 nyCountSync 更新
-            if (ph === 'countdown') { const tz = nyTease(); if (tz) tz.attachReopen(c); } else { const r = document.getElementById('nypReopen'); if (r) r.remove(); }   // 入口只在倒數期
+            if (ph === 'countdown') { const tz = nyTease(); if (tz) tz.attachReopen(c); } else { ['nypReopen', 'nypCntSnd'].forEach((id) => { const r = document.getElementById(id); if (r) r.remove(); }); }   // 入口只在倒數期（6.8.1：倒數小字旁的小聲音鈕一起拿掉）
             NY.applied = key;
         }
         // 6.7.7 倒數小字每秒跳：靜態前半（.ny-count-d，讀屏念這段）＋每秒變動的 HH:MM:SS（.ny-count-s，aria-hidden、沒有 aria-live）。
@@ -694,6 +694,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                         still: () => nyStill(),
                         onLayout: () => { if (window.innerWidth > 768) { try { wallAvoidObstacles(); } catch (e) { console.error('[nytease]', e); } } },
                         focusComposer: () => { document.getElementById('composer').classList.add('expanded'); const m = document.getElementById('msgInput'); if (m) m.focus(); },
+                        sound: () => (NY.fx && NY.fx.sound ? NY.fx.sound() : null),   // 6.8.1：12/31 23:00 起票根上的「開聲音，一起倒數」
                     });
                     if (USE_EMULATOR) window.__nytease = NYTEASE;   // 只有本機模擬器測試用
                 } catch (e) { console.error('[nytease]', e); }
@@ -707,7 +708,9 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             import('./newyear.js').then((mod) => {
                 if (NY.fx || NYT.phaseAt(nowMs()) === 'off') return;
                 NY.still = nyStill();
-                NY.fx = mod.createNewYearFx({ nowMs: () => nowMs(), reducedMotion: NY.still, onPhase: () => syncNewYear(), onTick: () => syncNewYear(), onMoment: nyOnMoment });
+                NY.fx = mod.createNewYearFx({ nowMs: () => nowMs(), reducedMotion: NY.still, onPhase: () => syncNewYear(), onTick: () => syncNewYear(), onMoment: nyOnMoment,
+                    timestamps: () => Array.from(messageById.values(), m => m.timestamp || 0),   // 6.8.1 回顧句：畫面已讀到的卡片時間（不多讀資料）
+                    onV2Ready: () => nyTeaseSync() });                                         // 6.8.1 v2 載入好了：預告票根出現聲音鈕
                 NY.fx.start();
                 if (USE_EMULATOR) window.__nyfx = NY.fx;   // 只有本機模擬器測試用
             }).catch((e) => { NY.failedAt = Date.now(); console.warn('[newyear] 煙火沒有載入，跨年外觀照常', e); })
@@ -743,17 +746,22 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         if ('MutationObserver' in window) new MutationObserver(nySyncStill).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         if (nyReducedMQ && nyReducedMQ.addEventListener) nyReducedMQ.addEventListener('change', nySyncStill);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNewYear(); else { clearTimeout(NY.secTimer); NY.secTimer = 0; } });   // 6.7.7：背景時停秒數計時器，回前景 syncNewYear→nyCountSync 補正
-        function nyOnMoment(step) {
+        // 6.8.1 v2 多兩步：lift（00:00 光點起飛，這 1.6 秒先不要換月，卡片跟著光淡去）、reveal（00:00:13 邀請卡浮上來，ny-hold 先拿掉、跨年那一刻還沒結束）
+        function nyOnMoment(step, info) {
+            if (step === 'lift') { NY.lifting = true; return; }
+            if (step === 'reveal') { document.body.classList.remove('ny-hold'); return; }
             if (step === 'countdown') {
+                if (SN && SN.isOpen()) { try { SN.hideAll(); } catch (e) { console.error('[sendnudge]', e); } }   // 6.8.1：23:59:50 倒數開始，送出前小卡收起（那一刻優先；草稿留著）
                 NY.holding = true; document.body.classList.add('ny-hold');
                 NY.focusBack = document.activeElement;
                 setTimeout(() => { const btn = document.querySelector('.ny-stage .ny-close'); if (btn && NY.holding) btn.focus({ preventScroll: true }); }, 80);
             } else if (step === 'flip') {
+                NY.lifting = false;
                 checkMonthRollover();   // 牆面換成 1 月（12 月的卡下牆；本月 0 張＝月初空牆邀請卡，藏在 ny-hold 下）、感謝榜換月
             } else if (step === 'end') {
-                NY.holding = false;
+                NY.holding = false; NY.lifting = false;
                 checkMonthRollover();
-                document.querySelectorAll('.month-empty, .me-slots, .me-slots-m').forEach(e => e.classList.add('ny-reveal'));
+                if (!(info && info.revealed)) document.querySelectorAll('.month-empty, .me-slots, .me-slots-m').forEach(e => e.classList.add('ny-reveal'));   // 6.8.1：v2 已經讓邀請卡浮上來了，不再播一次
                 document.body.classList.remove('ny-hold');
                 const f = NY.focusBack; NY.focusBack = null;
                 if (f && f.isConnected && f !== document.body && typeof f.focus === 'function') { try { f.focus({ preventScroll: true }); } catch (e) {} }
@@ -763,7 +771,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
         function nyFlushAfter() { clearTimeout(NY.afterTimer); NY.afterTimer = 0; NY.after.splice(0).forEach(f => { try { f(); } catch (e) { console.error('[newyear]', e); } }); }
         /** 跨年那一刻結束後才做（開頁名額、新同事歡迎視窗）；不在那一刻就馬上做。煙火沒載入時最晚 00:00:17 照樣做 */
         function nyAfterMoment(fn) {
-            if (!nyMomentOn() && !NYT.inMoment(nowMs())) { fn(); return; }
+            if (!nyMomentOn() && !(NYT.inShow ? NYT.inShow(nowMs()) : NYT.inMoment(nowMs()))) { fn(); return; }   // 6.8.1：23:59:30 起（v2 鋪陳期）也先等
             NY.after.push(fn);
             clearTimeout(NY.afterTimer);
             NY.afterTimer = setTimeout(() => { if (nyMomentOn()) return; nyFlushAfter(); }, Math.max(0, NYT.T.MIDNIGHT + NYT.T.POST - nowMs()) + 800);
@@ -2018,7 +2026,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                         onChange: () => { if (!themeManuallySelected && ME) pickAutoTheme(getValidMessages()); if (SHOP) SHOP.onComposerChange(); },
                         writeWith: (t) => { themeManuallySelected = true; currentTheme = t; syncPickerState(); if (SHOP) SHOP.onComposerChange(); focusComposerNow(); },
                         openManual: () => { if (PUI) PUI.openViewer(SESSION.meId, userAvatar); },
-                        canPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim, .sh-overlay') });
+                        canPopup: () => !document.body.classList.contains('ny-moment') && !document.body.classList.contains('ny2-pre') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim, .sh-overlay') });
                     // 勾／取消匿名（假面舞會同一個勾選框）：專屬色票整格藏起來（得獎模板一出現就認得出是誰）；正在用專屬模板（手動選的也算）→ 換回預設。
                     // 沒手動選模板時重挑預設（取消匿名會回到專屬模板）。送出時 perks-logic 仍會擋匿名＋專屬（保險）
                     const an = document.getElementById('anonCheck');
@@ -2111,7 +2119,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
                 msgExists: (mid) => messageById.has(mid), themeClass: (t) => themeClassOf(t), eventOn: () => IS_HALLOWEEN || IS_MID_AUTUMN,
                 relayout: () => { if (messagesLoaded && window.innerWidth > 768) renderWall(); },   // 第一次讀到 equip：重排一次（卡寬要算進稱號）
                 skyOpensBank: () => typeof SKY !== 'undefined' && !!SKY,   // 點亮星空開站時已經呼叫 bankOpen：小舖不重複呼叫（I7）
-                canPopup: () => !document.body.classList.contains('ny-moment') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim') });   // 6.6r：手心的光活動頁／說明開著時也先等
+                canPopup: () => !document.body.classList.contains('ny-moment') && !document.body.classList.contains('ny2-pre') && !document.getElementById('onboardingOverlay').classList.contains('active') && !document.querySelector('#yp26Page:not([hidden]), .yp-modal, .pc-overlay, .k1000-sky, .sk-overlay, .focus-overlay.active, #luScrim') });   // 6.6r：手心的光活動頁／說明開著時也先等
             FX = SHOP.fx;
             // 6.7.12 送出前「冬夜小燈」提醒＋送出後小舖泡泡（sendnudge.js）。出錯時送出照常
             try {
@@ -2535,7 +2543,7 @@ let SKY = null; const SKY_EXT = {};        // T101：startApp 裡建立；SKY_EX
             .observe(brand, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } }
         // 頁面開著跨過 1 號 00:00（台灣時間）：牆面換成新月份、感謝榜重抓本月與上月；跨過 8 號 00:00 小條換成本月。準時切換＋每 30 秒檢查一次（電腦睡眠、計時器延遲）
         function checkMonthRollover() {
-            if (!messagesLoaded) return;
+            if (!messagesLoaded || NY.lifting) return;   // 6.8.1：00:00:00～00:00:01.6 光點從卡片起飛，等飛完才換月
             const k = tpeMonthKey(nowMs());
             if (MB.month && MB.month !== k) { MB.month = k; fetchMonthBoard(); }
             const def = mbDefTab(); if (MB.shown && MB.def !== def) { MB.def = def; mbRender(); }   // 8 號 00:00：小條從上月換成本月

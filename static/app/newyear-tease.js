@@ -4,13 +4,17 @@
 // 文字＝創意總監定稿（design/跨年煙火預告/文案.md 第 6 節「推薦 B」）；樣式＝美術總監（newyear-tease.css，原 design/跨年煙火預告/preview.css）。
 // 收起：本機記住「在哪一段收起的」（localStorage nyp-closed-v1）；換段時重新出現一次。
 // 「加到行事曆」：6.7.8 起開 Google 行事曆新增活動頁（12/31 23:55～00:05，使用者按儲存才加入）；原本的本機 .ics 下載（buildIcs）保留不用。
+// 6.8.1 跨年那一刻 v2：票根改在 23:59:30 退場（0.6 秒淡出；v2 的鋪陳與回顧句從這時開始），票根上的 MM:SS 仍然倒數到 23:59:50；
+//   最後一小時（23:00 起）「加到行事曆」的位置換成聲音鈕「開聲音，一起倒數」（opts.sound() 有給、v2 已載入才出現）。
 import { T, phaseAt } from './newyear-time.js';
 
 export const STAGE_AT = Object.freeze({
   LASTDAY: T.MIDNIGHT - 864e5,       // 12/31 00:00 台灣
   LASTHOUR: T.MIDNIGHT - 3600e3,     // 12/31 23:00 台灣
-  STOP: T.MIDNIGHT - T.PRE,          // 12/31 23:59:50：跨年那一刻接手
+  STOP: T.MIDNIGHT - 30000,          // 6.8.1：12/31 23:59:30 跨年那一刻 v2 的鋪陳接手（原本 23:59:50）
+  COUNT: T.MIDNIGHT - T.PRE,         // 12/31 23:59:50：倒數開始（票根 MM:SS 數到這裡）
 });
+export const SND = Object.freeze({ idle: '開聲音，一起倒數', on: '聲音開著', again: '再按一次，開聲音', off: '開聲音', just: '聲音開好了' });   // 6.8.1（同 newyear-moment2.js SND_TEXT）
 export const CLOSED_KEY = 'nyp-closed-v1';
 export const BADGE = '12/31 23:59:50 倒數';                   // 文案 6.4 徽章字
 export const REOPEN_LABEL = '煙火預告';                        // 入口按鈕可見字（aria-label 仍用完整的 BADGE）
@@ -37,7 +41,7 @@ export function nextCheck(ms) {
   if (s === 'days') return STAGE_AT.LASTDAY;
   return ms < T.START ? T.START : null;
 }
-/** 倒數開始還有多久（MM:SS，無條件進位到秒） */
+/** 倒數開始還有多久（MM:SS，無條件進位到秒；6.8.1 起 23:59:30 票根就退場，所以畫面上最小是 00:20） */
 export function mmss(ms) {
   let s = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(s / 60); s %= 60;
@@ -90,7 +94,7 @@ export function createNyTease(opts) {
   if (!el || !dlg) return { sync() {}, attachReopen() {}, stage: () => null };
   const $ = (id) => doc.getElementById(id);
   const clock = $('nypClock');
-  let stage = null, timer = 0, enterT = 0, from = null, reopen = null;
+  let stage = null, timer = 0, enterT = 0, from = null, reopen = null, leaveT = 0;
 
   const LS = {
     get() { try { return localStorage.getItem(CLOSED_KEY); } catch (e) { return mem; } },
@@ -116,7 +120,29 @@ export function createNyTease(opts) {
     fillTitle($('nypDlgTitle'), x.title); fillBody($('nypDlgBody'), x.bodyUnderBadge || x.body);
     const noIcs = stg === 'lasthour';   // 最後一小時：提醒時間（23:55）快到或已過，不再提供行事曆
     $('nypIcs').hidden = noIcs; $('nypDlgIcs').hidden = noIcs;
+    paintSnd();
   }
+  // 6.8.1 聲音鈕（最後一小時；v2 載入後才有控制器）。點下去的當下開／關聲音（瀏覽器規定要在點擊當下）
+  const sndBtns = [$('nypSnd'), $('nypDlgSnd')].filter(Boolean);
+  // 倒數小字旁的小聲音鈕（#nypCntSnd）：票根看不到時用（769～1327 寬沒有票根、票根收起來了）；CSS 決定什麼時候出現
+  const SND_ICO = '<svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
+    + '<svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  let cntSnd = null;
+  let sndUnsub = null, sndJust = 0, sndCtl = null;
+  function ctl() { try { return opts.sound ? opts.sound() : null; } catch (e) { return null; } }
+  function paintSnd() {
+    const c = ctl(), show = stage === 'lasthour' && !!c && c.available();
+    if (c && c !== sndCtl) { if (sndUnsub) sndUnsub(); sndCtl = c; sndUnsub = c.subscribe((s, x) => { if (x && x.justOn) sndJust = Date.now(); paintSnd(); }); c.armAuto(doc); }
+    const s = c ? c.state() : 'idle', on = s === 'on', just = on && Date.now() - sndJust < 3000;
+    sndBtns.forEach((btn) => {
+      btn.hidden = !show; if (!show) return;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const t = btn.querySelector('.nyp-snd-t'), txt = just ? SND.just : on ? SND.on : btn === cntSnd ? SND.off : SND[s] || SND.idle;   // 小鈕只寫「開聲音」
+      if (t && t.textContent !== txt) t.textContent = txt;
+    });
+    if (just) setTimeout(paintSnd, 3050);
+  }
+  sndBtns.forEach((btn) => btn.addEventListener('click', () => { const c = ctl(); if (c) c.toggle(); }));
   function attachReopen(countEl) {
     if (!countEl) return;
     if (!reopen) {
@@ -127,8 +153,19 @@ export function createNyTease(opts) {
       reopen.addEventListener('click', () => open(reopen));
     }
     if (reopen.parentNode !== countEl) countEl.append(reopen);
+    if (!cntSnd) {   // 6.8.1
+      cntSnd = doc.createElement('button');
+      cntSnd.type = 'button'; cntSnd.className = 'nyp-cnt-snd nyp-snd'; cntSnd.id = 'nypCntSnd'; cntSnd.hidden = true;
+      cntSnd.setAttribute('aria-pressed', 'false'); cntSnd.setAttribute('aria-label', '跨年聲音');
+      cntSnd.innerHTML = SND_ICO + '<span class="nyp-snd-t">' + SND.off + '</span>';   // 固定文字
+      cntSnd.addEventListener('click', () => { const c = ctl(); if (c) c.toggle(); });
+      sndBtns.push(cntSnd);
+    }
+    if (cntSnd.parentNode !== countEl || cntSnd.previousSibling !== reopen) reopen.after(cntSnd);
+    paintSnd();
   }
   function hide() {
+    clearTimeout(leaveT); el.classList.remove('is-leave');
     el.hidden = true; el.classList.remove('is-enter');
     b.classList.remove('nyp-on', 'nyp-closed');
     if (dlg.open) { from = null; dlg.close(); }
@@ -143,7 +180,11 @@ export function createNyTease(opts) {
     const stg = (opts.ready && !opts.ready()) ? null : stageAt(t);
     if (!stg) {
       const was = stage; stage = null;
-      if (was || !el.hidden || b.classList.contains('nyp-on')) { hide(); if (was && opts.onLayout) opts.onLayout(); }
+      if (was === 'lasthour' && !el.hidden && !(opts.still && opts.still()) && t < STAGE_AT.STOP + 1500) {   // 6.8.1：23:59:30 淡出 0.6 秒再收
+        el.classList.add('is-leave'); if (dlg.open) { from = null; dlg.close(); }
+        clearTimeout(leaveT); leaveT = setTimeout(() => { hide(); if (opts.onLayout) opts.onLayout(); }, 600);
+      } else if (was || !el.hidden || b.classList.contains('nyp-on')) { hide(); if (was && opts.onLayout) opts.onLayout(); }
+      if (was) paintSnd();   // 6.8.1：聲音鈕（含倒數小字旁的小鈕）跟著收起；23:59:30 起改由右上角的聲音鈕接手
       schedule(t);
       return;
     }
@@ -162,7 +203,8 @@ export function createNyTease(opts) {
       stage = stg;
       if (opts.onLayout && wasHidden !== el.hidden) opts.onLayout();
     }
-    if (stg === 'lasthour' && clock) { const s = mmss(STAGE_AT.STOP - t); if (clock.textContent !== s) clock.textContent = s; }
+    if (stg === 'lasthour' && clock) { const s = mmss(STAGE_AT.COUNT - t); if (clock.textContent !== s) clock.textContent = s; }
+    paintSnd();
     schedule(t);
   }
   function collapse() {

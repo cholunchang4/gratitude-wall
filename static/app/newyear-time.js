@@ -9,6 +9,8 @@ export const T = Object.freeze({
   END: Date.UTC(2027, 0, 8, 16, 0, 0),         // 2027-01-09 00:00 台灣（不含）
   PRE: 10000,                                  // 23:59:50 開始倒數
   POST: 16000,                                 // 00:00:16 字卡退場完成
+  PRELUDE: 30000,                              // 6.8.1 跨年那一刻 v2：23:59:30 起安靜鋪陳（不蓋牆）
+  LASTHOUR: 3600e3,                            // 6.8.1：12/31 23:00 起先載入 v2（聲音開關要在倒數前就能按）
 });
 
 /** 'off'（期間外）｜'countdown'（12/21～12/31）｜'newyear'（1/1～1/8） */
@@ -18,6 +20,10 @@ export function phaseAt(ms) {
 }
 /** 跨年那一刻的時間窗（23:59:50～00:00:16） */
 export function inMoment(ms) { return ms >= T.MIDNIGHT - T.PRE && ms < T.MIDNIGHT + T.POST; }
+/** 6.8.1 跨年那一刻 v2 的整段（23:59:30～00:00:16）：鋪陳 20 秒＋倒數 10 秒＋翻牌後 16 秒 */
+export function inShow(ms) { return ms >= T.MIDNIGHT - T.PRELUDE && ms < T.MIDNIGHT + T.POST; }
+/** 6.8.1 鋪陳期（23:59:30～23:59:49.999）：不蓋牆、不攔 Esc，只延後自己跳的彈窗 */
+export function inPrelude(ms) { return ms >= T.MIDNIGHT - T.PRELUDE && ms < T.MIDNIGHT - T.PRE; }
 /** 台灣日期序號（天） */
 export function tpeDay(ms) { return Math.floor((ms + TPE) / 864e5); }
 /** 倒數小字：12/21～12/30「距離 2027 還有 N 天」（台灣日期差，12/30＝1 天）；12/31「今晚，跨進 2027」；其他時間 '' */
@@ -44,7 +50,7 @@ export function nextSecond(ms, slack = 20) { return countdownParts(ms) ? ms + (1
 /** 下一個要重新檢查的時間點（期間開始、倒數開始、跨年、期間結束、台灣隔天 00:00）；期間結束後回 null */
 export function nextBoundary(ms) {
   if (ms >= T.END) return null;
-  const list = [T.START, T.MIDNIGHT, T.END, (tpeDay(ms) + 1) * 864e5 - TPE];
+  const list = [T.START, T.MIDNIGHT - T.PRELUDE, T.MIDNIGHT, T.END, (tpeDay(ms) + 1) * 864e5 - TPE];   // 6.8.1：23:59:30 也醒一次（v2 鋪陳）
   let best = null;
   for (const b of list) if (b > ms && (best === null || b < best)) best = b;
   return best;

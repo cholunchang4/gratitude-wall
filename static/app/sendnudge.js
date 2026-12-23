@@ -23,7 +23,8 @@ const BUSY = '#onboardingOverlay.active, .pc-overlay, .me-menu, .sk-overlay, .sk
   + '#yp26Page:not([hidden]), .yp-modal, #yp26Invite:not([hidden]), .sh-overlay, .tr-ov, #imgViewer:not([hidden]), #themePicker:not([hidden]), '
   + '.focus-overlay.active, .lm-focus:not([hidden]), #psLayer:not([hidden]), .exp-card, .lxp, .modal-overlay.active, .lb-pop:not([hidden]), '
   + '#rcOverlay.active, .ytg-ov, .ny-ov:not([hidden]), body.ny-moment, #fcLayer:not([hidden]), .fc-modal, '   // 6.7.11 車隊（fsl）的視窗
-  + 'html.gf-wait, #gf27Ov:not([hidden]), .gf-tip, .st27-toast';   // 6.8 新年禮物：禮盒開著／排到了在等、先放著的提示、「蓋上了」提示 → 這次不出現（禮盒優先）
+  + 'html.gf-wait, #gf27Ov:not([hidden]), .gf-tip, .st27-toast, '
+  + 'body.ny2-pre';   // 6.8.1 跨年那一刻 v2 的鋪陳期（23:59:30～49）也不出現（那一刻優先；23:59:50 起由 body.ny-moment 擋）   // 6.8 新年禮物：禮盒開著／排到了在等、先放著的提示、「蓋上了」提示 → 這次不出現（禮盒優先）
 const isMobile = () => window.innerWidth <= 768;
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },

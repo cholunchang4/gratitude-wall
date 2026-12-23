@@ -11,6 +11,10 @@
      5. reducedMotion：不建立畫布、不放煙火；跨年那一刻只有靜態字卡（數字直接換，不翻轉）。
    ・閃光安全：同一時間新綻放的煙火間隔至少 400ms（每秒 ≤2.5 朵），沒有全畫面白閃、沒有快速明暗閃爍的粒子。
    ・6.7.1 程式設計改動：改成 ES module、共用 newyear-time.js；Esc 改在捕捉階段攔下（不讓底下的彈窗、放大卡也跟著關）；多 moment() 查詢。
+   ・6.8.1 跨年那一刻 v2〈一起升空〉：12/31 23:00 起動態載入 newyear-moment2.js＋newyear-sound.js，23:59:30～00:00:16 由 v2 播（見該檔）；
+     v2 沒載入成功（網路、舊瀏覽器）或播放時出錯，23:59:50 照舊播下面的 v1（runMoment）。v2 播放期間低調煙火暫停、這張畫布清空。
+     新增選項：timestamps()（回顧句用：畫面已讀到的卡片時間）、onV2Ready()（v2 載入好了，app 讓預告票根出現聲音鈕）。
+     onMoment 多兩步：'lift'（00:00 光點起飛，app 先不要換月）、'reveal'（00:00:13 邀請卡浮上來）；'end' 第二個參數 { revealed }。
    ========================================================================== */
 import { T, phaseAt, inMoment, tpeDay, countdownLabel, FAVICON, TPE } from './newyear-time.js';
 
@@ -44,6 +48,8 @@ const root = window;
     var onPhase = opts.onPhase || null;     // (phase) → app 重新跑 updateFestivalUI（換標題、class）
     var onMoment = opts.onMoment || null;   // ('countdown' | 'flip' | 'end') → app 在 flip 時換月、在 end 時顯示空牆邀請卡
     var onTick = opts.onTick || null;       // (ms) 最多每 60 秒一次，可用來更新倒數小字
+    var timestamps = opts.timestamps || null; // 6.8.1：() → 全部卡片的 created_at（回顧句「這一年亮起了 N 道光」）
+    var onV2Ready = opts.onV2Ready || null; // 6.8.1：v2 模組載入好了
     var host = opts.host || document.body;
     var autoMoment = opts.autoMoment !== false;
 
@@ -53,6 +59,9 @@ const root = window;
     var mode = 'ambient';                    // 'ambient' | 'moment'
     var lastPhase = null, momentDone = false, momentState = null;
     var st = { frames: 0, busyMs: 0, activeMs: 0, bursts: 0, peak: 0, since: performance.now() };
+    /* 6.8.1 v2：mod＝newyear-moment2.js、snd＝聲音控制器、show＝正在播的那一場 */
+    var V2_LOAD = T.MIDNIGHT - 3600e3, V2_FROM = T.MIDNIGHT - 30000;
+    var v2 = { mod: null, snd: null, loading: false, failedAt: 0, show: null, waitFrom: 0 };   // 6.8.1
 
     /* ---------- 粒子（結構陣列，固定容量，不在動畫中配置記憶體） ---------- */
     var CAP = 1800;
@@ -362,6 +371,50 @@ const root = window;
       scheduleAmbient();
     }
 
+    /* ---------- 6.8.1 跨年那一刻 v2 ---------- */
+    function ensureV2() {
+      if (v2.mod || v2.loading || (v2.failedAt && Date.now() - v2.failedAt < 60000)) return;
+      v2.loading = true;
+      Promise.all([import('./newyear-moment2.js'), import('./newyear-sound.js')]).then(function (m) {
+        v2.mod = m[0]; v2.snd = m[1].soundCtl();
+        if (onV2Ready) try { onV2Ready(); } catch (e) {}
+        if (running) checkClock();
+      }).catch(function (e) { v2.failedAt = Date.now(); console.warn('[newyear] 跨年那一刻 v2 沒有載入，會照舊播 v1', e); })
+        .then(function () { v2.loading = false; if (running && !v2.mod) checkClock(); });   // 沒載入成功：馬上讓 v1 接手（不等下一次時鐘檢查）
+    }
+    function runV2() {
+      momentDone = true;
+      mode = 'moment'; clearTimeout(burstTimer); burstTimer = 0;
+      n = 0; rockets.length = 0; if (ctx) ctx.clearRect(0, 0, W, H);   // 低調煙火先收起來（v2 有自己的畫布）
+      try {
+        v2.show = v2.mod.createMoment2({
+          clock: nowMs, still: function () { return reduced; }, sound: v2.snd, labels: labels,
+          recap: function () { return timestamps ? v2.mod.recapCount(timestamps()) : null; },
+          onStep: v2Step,
+        });
+        v2.show.start();
+        if (!v2.show.running()) v2Done({ revealed: false, flipped: nowMs() >= T.MIDNIGHT });
+      } catch (e) {
+        console.error('[newyear] 跨年那一刻 v2 出錯，改播 v1', e);
+        v2.show = null; v2.mod = null; v2.failedAt = Date.now(); momentDone = false; mode = 'ambient';
+      }
+    }
+    function v2Step(step, info) {
+      if (step === 'newyear') { lastPhase = 'newyear'; if (onPhase) try { onPhase('newyear'); } catch (e) {} return; }
+      if (step === 'end') { v2Done(info || {}); return; }
+      if (onMoment) try { onMoment(step, info); } catch (e) {}
+    }
+    function v2Done(info) {
+      if (!v2.show && mode !== 'moment') return;
+      v2.show = null; mode = 'ambient';
+      if (info.error) { v2.mod = null; v2.failedAt = Date.now(); momentDone = false; }   // 播放中出錯：還在 23:59:50～00:00:16 的話，下一次時鐘檢查改播 v1
+      if (canvas) setPalette(phaseAt(nowMs()) === 'newyear' ? 'newyear' : 'countdown');
+      if (!info.flipped && onPhase) { try { onPhase('newyear'); } catch (e) {} }   // 倒數中途關掉：app 以伺服器時間為準，00:00 才換新年期（同 v1）
+      if (onMoment) try { onMoment('end', info); } catch (e2) {}
+      scheduleAmbient();
+      if (info.error && running) setTimeout(checkClock, 0);
+    }
+
     /* ---------- 時鐘：只在邊界附近醒來（最多每 60 秒一次） ---------- */
     function checkClock() {
       clearTimeout(clockTimer); clockTimer = 0;
@@ -374,8 +427,15 @@ const root = window;
         if (ph === 'off') { clearTimeout(burstTimer); } else scheduleAmbient();
       }
       if (onTick) try { onTick(t); } catch (e) {}
-      if (autoMoment && !momentDone && !momentState && inMoment(t)) runMoment(nowMs);
-      var bounds = [T.START, T.MIDNIGHT - T.PRE, T.MIDNIGHT, T.END, (tpeDay(t) + 1) * 864e5 - TPE];
+      if (autoMoment && !momentDone && !momentState && !v2.show && t >= V2_LOAD && t < T.MIDNIGHT + T.POST) ensureV2();   // 6.8.1
+      if (autoMoment && !momentDone && !momentState && !v2.show) {
+        if (v2.mod && t >= V2_FROM && t < T.MIDNIGHT + T.POST) runV2();
+        else if (inMoment(t) && v2.loading && Date.now() - (v2.waitFrom || (v2.waitFrom = Date.now())) < 2500) {   // 23:59:50 之後才開頁：v2 還在載入，最多等 2.5 秒（載入好會自己再檢查一次）
+          clearTimeout(clockTimer); clockTimer = setTimeout(checkClock, 250); return;
+        }
+        else if (inMoment(t)) runMoment(nowMs);       // v2 沒載入（或出錯）：照舊播 v1
+      }
+      var bounds = [T.START, V2_LOAD, V2_FROM, T.MIDNIGHT - T.PRE, T.MIDNIGHT, T.END, (tpeDay(t) + 1) * 864e5 - TPE];
       var wait = 60000;
       bounds.forEach(function (b) { if (b > t) wait = Math.min(wait, b - t); });
       clockTimer = setTimeout(checkClock, Math.max(50, wait + 20));
@@ -416,6 +476,7 @@ const root = window;
         if (ctx) ctx.clearRect(0, 0, W, H);
         document.removeEventListener('visibilitychange', onVis);
         if (momentState) endMoment(true);
+        if (v2.show) v2.show.end(true);       // 6.8.1（期間結束、destroy）
         return api;
       },
       /* 手動播放跨年那一刻（測試、管理員預覽用）。{ countdown: true } 從 10 秒倒數開始；預設直接翻牌 */
@@ -431,13 +492,18 @@ const root = window;
       shoot: function () { if (running && !reduced) ambientShot(); return api; },
       setReducedMotion: function (v) {
         v = !!v; if (v === reduced) return api;
-        var was = running; api.stop(); reduced = v;
+        var keep = v2.show; v2.show = null;   // 6.8.1：v2 正在播時不要停掉它（它每一格自己看 still()，直接換成靜態版）
+        var was = running; api.stop(); reduced = v; v2.show = keep;
         if (v && canvas) { root.removeEventListener('resize', onResize); canvas.remove(); canvas = null; ctx = null; }
         if (was) api.start();
         return api;
       },
       /* 跨年那一刻是否正在顯示（app.js 用來延後其他彈窗） */
-      moment: function () { return !!momentState; },
+      moment: function () { return !!momentState || !!(v2.show && v2.show.running() && v2.show.e() >= -10); },
+      /* 6.8.1：聲音控制器（v2 載入後才有；預告票根的聲音鈕用）、正在播的 v2（測試用） */
+      sound: function () { return v2.snd; },
+      v2: function () { return v2.show; },
+      v2Loaded: function () { return !!v2.mod; },
       destroy: function () { api.stop(); destroyed = true; if (canvas) { root.removeEventListener('resize', onResize); canvas.remove(); canvas = null; } },
       /* 量效能用：frames＝實際畫了幾格、busyMs＝引擎自己花的腳本時間、activeMs＝動畫迴圈開著的總時間 */
       stats: function (reset) {
